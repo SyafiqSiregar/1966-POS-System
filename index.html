@@ -624,8 +624,8 @@
               <span id="label-switch-history">Riwayat Bulanan</span>
               <span class="mode-tab-badge" id="tab-badge-reimb" style="display:none;">0</span>
             </button>
-            <button type="button" class="cb-btn-print-draft" id="btn-print-cashbook-top" onclick="openCashbookReceiptModal()">
-              <i data-lucide="printer" style="width:15px;height:15px;"></i> Cetak Draft Laci
+            <button type="button" class="cb-btn-print-draft" id="btn-print-cashbook-top" onclick="openCashbookDraftModal()">
+              <i data-lucide="file-text" style="width:15px;height:15px;"></i> Draft &amp; Ekspor Laci
             </button>
             <button type="button" class="cb-btn-close-shift" onclick="saveCurrentCashbook(true)">
               <i data-lucide="check-circle-2" style="width:15px;height:15px;"></i> Tutup Shift
@@ -1804,6 +1804,31 @@
         <button class="btn-outline" type="button" onclick="document.getElementById('modal-add-expense').classList.remove('show')">Batal</button>
         <button class="btn-primary-sm" id="btn-save-expense" style="min-height:40px; padding:8px 18px;">
           <i data-lucide="check" style="width:14px;height:14px;"></i> Simpan Pengeluaran
+        </button>
+      </div>
+    </div>
+  </div>
+
+  <!-- Modal Lembar Audit & Draft Kas Laci (PDF / Excel saja) -->
+  <div class="modal-overlay" id="modal-cashbook-draft">
+    <div class="modal-card cb-draft-card" role="dialog" aria-modal="true" aria-labelledby="cb-draft-title">
+      <div class="cb-draft-head">
+        <div>
+          <h3 id="cb-draft-title">Lembar Audit &amp; Rekap Kas Laci Harian</h3>
+          <p>1966 Caffe • Specialty Coffee &amp; Eatery</p>
+        </div>
+        <button type="button" class="btn-clear" aria-label="Tutup" onclick="document.getElementById('modal-cashbook-draft').classList.remove('show')">
+          <i data-lucide="x" style="width:18px;height:18px;"></i>
+        </button>
+      </div>
+      <div class="cb-draft-body" id="cb-draft-body"></div>
+      <div class="cb-draft-actions">
+        <button type="button" class="btn-outline" onclick="document.getElementById('modal-cashbook-draft').classList.remove('show')">Tutup</button>
+        <button type="button" class="cb-btn-export excel" onclick="exportCashbookExcel()">
+          <i data-lucide="file-spreadsheet" style="width:15px;height:15px;"></i> Unduh Excel
+        </button>
+        <button type="button" class="cb-btn-export pdf" onclick="exportCashbookPDF()">
+          <i data-lucide="file-down" style="width:15px;height:15px;"></i> Unduh PDF
         </button>
       </div>
     </div>
