@@ -1537,16 +1537,20 @@ function getCarryOverModalForDate(isoDate) {
 
 const CASHBOOK_DENOM_LIST = [100000, 50000, 20000, 10000, 5000, 2000];
 
-function computeAutoDenominations(targetAmount) {
-  let rem = Math.max(0, Math.floor((Number(targetAmount) || 0) / 1000) * 1000);
-  const result = { 100000: 0, 50000: 0, 20000: 0, 10000: 0, 5000: 0, 2000: 0 };
-  for (const d of CASHBOOK_DENOM_LIST) {
-    if (rem >= d) {
-      result[d] = Math.floor(rem / d);
-      rem = rem % d;
-    }
-  }
-  return result;
+function createEmptyDenominations() {
+  return { 100000: 0, 50000: 0, 20000: 0, 10000: 0, 5000: 0, 2000: 0 };
+}
+
+function parseRpInput(rawVal) {
+  const digits = String(rawVal ?? '').replace(/\D+/g, '');
+  if (!digits) return null;
+  return Math.max(0, parseInt(digits, 10) || 0);
+}
+
+function formatRpInput(numVal) {
+  if (numVal === null || numVal === undefined || numVal === '') return '';
+  const n = Math.max(0, Number(numVal) || 0);
+  return n.toLocaleString('id-ID');
 }
 
 function ensureCashbookEntry(isoDate) {
@@ -1559,8 +1563,12 @@ function ensureCashbookEntry(isoDate) {
       saveAmount: null,
       modalEsok: null,
       lastEditedAlloc: null,
-      denominations: null,
+      denominations: createEmptyDenominations(),
       denomTouched: false,
+      blindCountSubmitted: false,
+      diffReason: '',
+      closedBy: '',
+      closedAt: null,
       isSaved: false,
       updatedAt: Date.now()
     };
@@ -1620,12 +1628,14 @@ function getCashbookCalculation(isoDate) {
     cashbook[isoDate].modalEsok = modalEsok;
   }
 
-  const denoms = (entry.denomTouched && entry.denominations)
-    ? entry.denominations
-    : computeAutoDenominations(Math.max(0, totalTunai));
+  // Jangan auto-fill pecahan dengan target sistem agar hitungan fisik kasir independen (Blind Count)
+  const denoms = (entry.denominations && typeof entry.denominations === 'object')
+    ? { ...createEmptyDenominations(), ...entry.denominations }
+    : createEmptyDenominations();
 
   const denomTotal = CASHBOOK_DENOM_LIST.reduce((acc, d) => acc + d * (Number(denoms[d]) || 0), 0);
   const denomDiff = denomTotal - Math.max(0, totalTunai);
+  const blindCountSubmitted = !!entry.blindCountSubmitted || !!entry.isSaved;
 
   return {
     isoDate,
@@ -1653,6 +1663,10 @@ function getCashbookCalculation(isoDate) {
     denoms,
     denomTotal,
     denomDiff,
+    blindCountSubmitted,
+    diffReason: String(entry.diffReason || ''),
+    closedBy: String(entry.closedBy || ''),
+    closedAt: entry.closedAt || null,
     isOverAllocated: (saveAmount + modalEsok) > Math.max(0, totalTunai) && totalTunai >= 0,
     isSaved: !!entry.isSaved
   };
@@ -1660,11 +1674,9 @@ function getCashbookCalculation(isoDate) {
 
 // Self-check function for notebook reconciliation math
 window.verifyCashbookMath = function() {
-  // Page 1: Modal 84.000, Belanja 210.000 -> Sisa -126.000; Pendapatan 2.176.000, Online 1.270.000 -> Tunai 780.000; Save 700.000 -> Modal Esok 80.000
   const sisa1 = 84000 - 210000;
   const tunai1 = 2176000 + sisa1 - 1270000;
   const esok1 = tunai1 - 700000;
-  // Page 2: Modal 80.000, Belanja 25.000 -> Sisa +55.000; Pendapatan 1.495.000, Online 300.000 -> Tunai 1.250.000; Save 1.200.000 -> Modal Esok 50.000
   const sisa2 = esok1 - 25000;
   const tunai2 = 1495000 + sisa2 - 300000;
   const esok2 = tunai2 - 1200000;
@@ -1697,7 +1709,7 @@ window.switchExpenseMode = function(mode) {
     tabHistory.setAttribute('aria-selected', currentExpenseMode === 'HISTORY' ? 'true' : 'false');
   }
   if (switchLabel) {
-    switchLabel.textContent = currentExpenseMode === 'HISTORY' ? 'Buku Kas Laci' : 'Riwayat Bulanan';
+    switchLabel.textContent = currentExpenseMode === 'HISTORY' ? 'Buku Kas & Biaya' : 'Riwayat Bulanan';
   }
   lucide.createIcons();
 };
@@ -1708,10 +1720,19 @@ window.toggleExpenseHistoryView = function() {
 
 window.toggleModalAwalEdit = function(forceState) {
   const drawer = document.getElementById('cashbook-modal-edit-drawer');
+  const btn = document.getElementById('btn-toggle-modal-edit');
+  const verifiedTag = document.getElementById('cashbook-verified-tag');
   if (!drawer) return;
   const isOpen = drawer.style.display !== 'none';
   const nextState = typeof forceState === 'boolean' ? forceState : !isOpen;
   drawer.style.display = nextState ? 'flex' : 'none';
+  if (btn) {
+    btn.textContent = nextState ? 'Tutup Edit' : 'Ubah Modal';
+    btn.classList.toggle('active', nextState);
+  }
+  if (verifiedTag) {
+    verifiedTag.style.display = nextState ? 'none' : 'inline-flex';
+  }
   if (nextState) {
     const input = document.getElementById('cashbook-input-modal');
     if (input) input.focus();
@@ -1720,11 +1741,22 @@ window.toggleModalAwalEdit = function(forceState) {
 
 window.toggleOmsetManualEdit = function(forceState) {
   const drawer = document.getElementById('cashbook-omset-edit-drawer');
+  const btn = document.getElementById('btn-toggle-omset-edit');
   if (!drawer) return;
   const isOpen = drawer.style.display !== 'none';
   const nextState = typeof forceState === 'boolean' ? forceState : !isOpen;
   drawer.style.display = nextState ? 'flex' : 'none';
+  if (btn) {
+    btn.textContent = nextState ? 'Tutup Input Manual' : 'Input Omset Manual';
+  }
   if (nextState) {
+    // Jika masih mode hitung buta, buka tampilan sistem agar drawer terlihat
+    const entry = ensureCashbookEntry(activeCashbookDate);
+    if (!entry.blindCountSubmitted) {
+      entry.blindCountSubmitted = true;
+      saveCashbook();
+      renderCashbookSheet(activeCashbookDate);
+    }
     const input = document.getElementById('cashbook-input-pendapatan');
     if (input) input.focus();
   }
@@ -1733,8 +1765,10 @@ window.toggleOmsetManualEdit = function(forceState) {
 window.selectCashbookDivisi = function(divisi) {
   const catSelect = document.getElementById('cashbook-quick-cat');
   if (catSelect) catSelect.value = divisi;
-  document.querySelectorAll('.cb-divisi-btn').forEach(btn => {
-    btn.classList.toggle('active', btn.getAttribute('data-divisi') === divisi);
+  document.querySelectorAll('.cb-divisi-grid .cb-divisi-btn').forEach(btn => {
+    const isSelected = btn.getAttribute('data-divisi') === divisi;
+    btn.classList.toggle('active', isSelected);
+    btn.setAttribute('aria-pressed', isSelected ? 'true' : 'false');
   });
 };
 
@@ -1747,14 +1781,18 @@ window.selectCashbookFundSource = function(source) {
   const submitBtn = document.getElementById('btn-cashbook-quick-add');
 
   if (optKasir) {
-    optKasir.classList.toggle('active', activeQuickFundSource === 'KASIR');
+    const isKasir = activeQuickFundSource === 'KASIR';
+    optKasir.classList.toggle('active', isKasir);
+    optKasir.setAttribute('aria-pressed', isKasir ? 'true' : 'false');
     const r = optKasir.querySelector('input[type="radio"]');
-    if (r) r.checked = activeQuickFundSource === 'KASIR';
+    if (r) r.checked = isKasir;
   }
   if (optKaryawan) {
-    optKaryawan.classList.toggle('active', activeQuickFundSource === 'KARYAWAN');
+    const isKaryawan = activeQuickFundSource === 'KARYAWAN';
+    optKaryawan.classList.toggle('active', isKaryawan);
+    optKaryawan.setAttribute('aria-pressed', isKaryawan ? 'true' : 'false');
     const r = optKaryawan.querySelector('input[type="radio"]');
-    if (r) r.checked = activeQuickFundSource === 'KARYAWAN';
+    if (r) r.checked = isKaryawan;
   }
   if (empWrap) {
     empWrap.style.display = activeQuickFundSource === 'KARYAWAN' ? 'flex' : 'none';
@@ -1774,8 +1812,9 @@ window.selectCashbookFundSource = function(source) {
 
 window.updateCashbookDenom = function(denom, delta, exactVal = null) {
   const entry = ensureCashbookEntry(activeCashbookDate);
+  if (entry.isSaved) return showToast('Shift sudah dikunci. Klik Buka Kunci jika ingin mengubah hitungan.', 'error');
   const cb = getCashbookCalculation(activeCashbookDate);
-  if (!entry.denominations || !entry.denomTouched) {
+  if (!entry.denominations) {
     entry.denominations = { ...cb.denoms };
   }
   entry.denomTouched = true;
@@ -1787,28 +1826,62 @@ window.updateCashbookDenom = function(denom, delta, exactVal = null) {
   renderCashbookSheet(activeCashbookDate);
 };
 
-window.autoMatchCashbookDenominations = function() {
+window.resetCashbookDenominations = function() {
   const entry = ensureCashbookEntry(activeCashbookDate);
-  const cb = getCashbookCalculation(activeCashbookDate);
-  entry.denominations = computeAutoDenominations(Math.max(0, cb.totalTunai));
+  if (entry.isSaved) return showToast('Shift sudah dikunci. Klik Buka Kunci terlebih dahulu.', 'error');
+  entry.denominations = createEmptyDenominations();
   entry.denomTouched = false;
+  entry.blindCountSubmitted = false;
   entry.updatedAt = Date.now();
   saveCashbook();
   renderCashbookSheet(activeCashbookDate);
-  showToast('Pecahan uang fisik disesuaikan dengan target saldo laci', 'info');
+  showToast('Hitungan pecahan uang fisik direset ke 0 (Mode Hitung Buta aktif)', 'info');
+};
+
+window.submitBlindCount = function() {
+  const entry = ensureCashbookEntry(activeCashbookDate);
+  const cb = getCashbookCalculation(activeCashbookDate);
+  if (cb.denomTotal === 0 && !entry.denomTouched) {
+    showToast('Silakan isi hitungan pecahan uang fisik di laci terlebih dahulu.', 'warning');
+    return;
+  }
+  entry.blindCountSubmitted = true;
+  entry.updatedAt = Date.now();
+  saveCashbook();
+  renderCashbookSheet(activeCashbookDate);
+  const cbAfter = getCashbookCalculation(activeCashbookDate);
+  if (cbAfter.denomDiff === 0) {
+    showToast('Hitungan fisik cocok tepat dengan saldo sistem (Selisih Rp 0)!', 'success');
+  } else {
+    const label = cbAfter.denomDiff > 0 ? `Lebih +${formatRp(cbAfter.denomDiff)}` : `Kurang -${formatRp(Math.abs(cbAfter.denomDiff))}`;
+    showToast(`Rekonsiliasi dibuka: Terdapat selisih fisik (${label}). Mohon isi alasan selisih.`, 'info');
+    setTimeout(() => document.getElementById('cashbook-input-diff-reason')?.focus(), 80);
+  }
+};
+
+window.toggleBlindCountMode = function() {
+  const entry = ensureCashbookEntry(activeCashbookDate);
+  if (entry.isSaved) return;
+  entry.blindCountSubmitted = !entry.blindCountSubmitted;
+  entry.updatedAt = Date.now();
+  saveCashbook();
+  renderCashbookSheet(activeCashbookDate);
 };
 
 window.setQuickModalAwal = function(amount) {
   const entry = ensureCashbookEntry(activeCashbookDate);
+  if (entry.isSaved) return showToast('Shift sudah dikunci.', 'error');
   entry.modalAwal = Math.max(0, Number(amount) || 0);
   entry.updatedAt = Date.now();
   saveCashbook();
+  toggleModalAwalEdit(false);
   renderExpense();
   showToast(`Modal Awal Laci diatur ke ${formatRp(entry.modalAwal)}`, 'info');
 };
 
 window.applyQuickSplit = function(saveVal, modalEsokVal) {
   const entry = ensureCashbookEntry(activeCashbookDate);
+  if (entry.isSaved) return showToast('Shift sudah dikunci.', 'error');
   entry.saveAmount = Math.max(0, Number(saveVal) || 0);
   entry.modalEsok = Math.max(0, Number(modalEsokVal) || 0);
   entry.lastEditedAlloc = 'SAVE';
@@ -1835,7 +1908,7 @@ function renderCashbookSheet(isoDate = activeCashbookDate) {
 
   const friendlyEl = document.getElementById('cashbook-date-friendly');
   if (friendlyEl) {
-    friendlyEl.textContent = (activeCashbookDate === nowIso ? `HARI INI, ${cb.friendlyDate}` : cb.friendlyDate).toUpperCase();
+    friendlyEl.textContent = (activeCashbookDate === nowIso ? `HARI INI • ${cb.friendlyDate}` : cb.friendlyDate).toUpperCase();
   }
 
   const statusPill = document.getElementById('cashbook-status-pill');
@@ -1843,24 +1916,27 @@ function renderCashbookSheet(isoDate = activeCashbookDate) {
   if (statusPill) {
     if (cb.isSaved) {
       statusPill.className = 'cb-shift-status-pill saved';
-      if (shiftLabel) shiftLabel.textContent = `Shift Ditutup - Rekap Tersimpan (${cashierName})`;
-      else statusPill.textContent = 'Rekap Tersimpan';
+      const timeClosed = cb.closedAt
+        ? new Date(cb.closedAt).toLocaleTimeString('id-ID', { hour: '2-digit', minute: '2-digit' }) + ' WIB'
+        : '';
+      const who = cb.closedBy || cashierName;
+      if (shiftLabel) {
+        shiftLabel.textContent = `Shift Terkunci • ${who}${timeClosed ? ' (' + timeClosed + ')' : ''}`;
+      }
     } else {
       statusPill.className = 'cb-shift-status-pill';
       if (shiftLabel) {
         shiftLabel.textContent = activeCashbookDate === nowIso
-          ? `Shift 1 - Laci Terbuka (${cashierName})`
-          : `Draft Rekap Laci (${cb.friendlyDate})`;
-      } else {
-        statusPill.textContent = activeCashbookDate === nowIso ? 'Shift Aktif' : 'Draft Rekap';
+          ? `Shift Terbuka • ${cashierName}`
+          : `Belum Dikunci • ${cb.friendlyDate}`;
       }
     }
   }
 
-  // Modal Awal Field, Formatted Preview & Origin Info
+  // Modal Awal Field (Formatted with thousand separator), Preview & Origin Info
   const modalInput = document.getElementById('cashbook-input-modal');
   if (modalInput && document.activeElement !== modalInput) {
-    modalInput.value = cb.modalAwal > 0 || cb.isModalManual ? cb.modalAwal : '';
+    modalInput.value = cb.modalAwal > 0 || cb.isModalManual ? formatRpInput(cb.modalAwal) : '';
   }
 
   const previewModalEl = document.getElementById('cashbook-preview-modal');
@@ -1873,16 +1949,16 @@ function renderCashbookSheet(isoDate = activeCashbookDate) {
   const btnResetModal = document.getElementById('btn-reset-modal-origin');
   if (modalOriginEl) {
     if (cb.isModalManual && cb.carryOver) {
-      modalOriginEl.textContent = `(Koreksi manual • Sisa kemarin: ${formatRp(cb.carryOver.amount)})`;
+      modalOriginEl.textContent = `(Diubah manual • Sisa kemarin: ${formatRp(cb.carryOver.amount)})`;
       if (btnResetModal) btnResetModal.style.display = 'inline-block';
     } else if (cb.isModalManual) {
-      modalOriginEl.textContent = '(Kas modal pagi ditetapkan kasir)';
+      modalOriginEl.textContent = '(Modal pagi ditetapkan manual oleh kasir)';
       if (btnResetModal) btnResetModal.style.display = 'none';
     } else if (cb.carryOver) {
-      modalOriginEl.innerHTML = `(Estafet otomatis dari laci ${formatDateIndo(cb.carryOver.sourceDate)})`;
+      modalOriginEl.textContent = `(Otomatis dari modal tinggal laci ${formatDateIndo(cb.carryOver.sourceDate)})`;
       if (btnResetModal) btnResetModal.style.display = 'none';
     } else {
-      modalOriginEl.textContent = '(Klik Koreksi untuk mengatur modal pagi)';
+      modalOriginEl.textContent = '(Klik Ubah Modal untuk mengisi modal pagi)';
       if (btnResetModal) btnResetModal.style.display = 'none';
     }
   }
@@ -1895,8 +1971,10 @@ function renderCashbookSheet(isoDate = activeCashbookDate) {
   if (listEl) {
     if (cb.shoppingItems.length === 0) {
       listEl.innerHTML = `
-        <li style="padding:14px 12px; text-align:center; color:var(--text-muted); font-size:12px; background:#FFFFFF; border:1px dashed var(--border-color); border-radius:var(--radius-sm);">
-          Belum ada pengeluaran dari laci pada tanggal ini. Isi form di atas lalu klik <strong>+ Simpan Pengeluaran Laci</strong>.
+        <li class="cb-empty-expense-state">
+          <i data-lucide="receipt" style="width:24px;height:24px;color:var(--text-muted);margin-bottom:2px;"></i>
+          <p>Belum ada pengeluaran dari laci pada tanggal ini.</p>
+          <span>Isi form di atas lalu klik <strong>+ Simpan Pengeluaran Laci</strong></span>
         </li>
       `;
     } else {
@@ -1918,17 +1996,17 @@ function renderCashbookSheet(isoDate = activeCashbookDate) {
             <div class="cb-item-left">
               <div class="cb-item-top-row">
                 <span class="cb-item-div-badge ${divClass}">${divLabel}</span>
-                <span class="cb-item-title" title="${item.desc}">${item.desc}</span>
+                <span class="cb-item-title" title="${escHtml(item.desc)}">${escHtml(item.desc)}</span>
               </div>
-              <span class="cb-item-meta">${timeStr} • Oleh: ${cashierName} • ${sourceLabel}</span>
+              <span class="cb-item-meta">${timeStr} • Oleh: ${escHtml(cashierName)} • ${escHtml(sourceLabel)}</span>
             </div>
             <div class="cb-item-right">
               <span class="cb-item-amount">-${formatRp(item.amount)}</span>
-              <button type="button" class="btn-cashbook-item-del" onclick="openEditExpense('${item.id}')" title="Ubah item belanja" aria-label="Ubah ${item.desc}">
-                <i data-lucide="edit-3" style="width:13px;height:13px;"></i>
+              <button type="button" class="btn-cashbook-item-del" onclick="openEditExpense('${item.id}')" title="Ubah item belanja" aria-label="Ubah ${escHtml(item.desc)}">
+                <i data-lucide="edit-3" style="width:14px;height:14px;"></i>
               </button>
-              <button type="button" class="btn-cashbook-item-del" onclick="deleteExpense('${item.id}')" title="Hapus item belanja" aria-label="Hapus ${item.desc}">
-                <i data-lucide="trash-2" style="width:13px;height:13px;"></i>
+              <button type="button" class="btn-cashbook-item-del" onclick="deleteExpense('${item.id}')" title="Hapus item belanja" aria-label="Hapus ${escHtml(item.desc)}">
+                <i data-lucide="trash-2" style="width:14px;height:14px;"></i>
               </button>
             </div>
           </li>
@@ -1952,7 +2030,7 @@ function renderCashbookSheet(isoDate = activeCashbookDate) {
           <strong>${cb.pendingReimbItems.length} Talangan Karyawan (${formatRp(cb.pendingReimbTotal)})</strong> belum diganti dari laci.
         </div>
         <button type="button" class="btn-reimb-action" onclick="confirmReimbursement('${cb.pendingReimbItems[0].id}')">
-          <i data-lucide="check-circle" style="width:12px;height:12px;"></i> Lunasi dari Laci
+          <i data-lucide="check-circle" style="width:13px;height:13px;"></i> Lunasi dari Laci
         </button>
       `;
     } else {
@@ -1961,40 +2039,120 @@ function renderCashbookSheet(isoDate = activeCashbookDate) {
     }
   }
 
-  // Sisa Modal Box (+ / -) in Column A Footer & Column B Bridge
+  // Sisa Modal Box (+ / -) in Column A Footer
   const sisaBoxEl = document.getElementById('cashbook-sisa-box');
   const sisaBadgeEl = document.getElementById('cashbook-sisa-badge');
   const valSisaEl = document.getElementById('cashbook-val-sisa');
   const subSisaEl = document.getElementById('cashbook-sisa-sub');
-  const formulaSisaEl = document.getElementById('cashbook-formula-sisa');
-  const formulaSisaDescEl = document.getElementById('cashbook-formula-sisa-desc');
 
   if (valSisaEl) valSisaEl.textContent = formatSignedRp(cb.sisaModal);
-  if (formulaSisaEl) {
-    formulaSisaEl.textContent = formatSignedRp(cb.sisaModal);
-    formulaSisaEl.style.color = cb.sisaModal < 0 ? '#9F1239' : (cb.sisaModal > 0 ? '#065F46' : 'var(--text-main)');
-  }
 
   if (sisaBoxEl) {
     if (cb.sisaModal < 0) {
       sisaBoxEl.className = 'cb-footer-sisa-bar minus';
       if (sisaBadgeEl) sisaBadgeEl.textContent = 'KURANG MODAL (PAKAI OMSET)';
       if (subSisaEl) subSisaEl.textContent = `Minus: Belanja melebihi modal awal, memakai ${formatRp(Math.abs(cb.sisaModal))} dari omset tunai`;
-      if (formulaSisaDescEl) formulaSisaDescEl.textContent = `Dikurangi karena belanja memakai uang hasil jualan (${formatRp(Math.abs(cb.sisaModal))})`;
     } else if (cb.sisaModal > 0) {
       sisaBoxEl.className = 'cb-footer-sisa-bar plus';
       if (sisaBadgeEl) sisaBadgeEl.textContent = 'MASIH SISA MODAL';
       if (subSisaEl) subSisaEl.textContent = `Plus: Masih tersisa uang modal ${formatRp(cb.sisaModal)} di dalam laci`;
-      if (formulaSisaDescEl) formulaSisaDescEl.textContent = `Ditambahkan karena uang modal pagi masih sisa di laci (${formatRp(cb.sisaModal)})`;
     } else {
       sisaBoxEl.className = 'cb-footer-sisa-bar';
       if (sisaBadgeEl) sisaBadgeEl.textContent = 'MODAL PAS HABIS (Rp 0)';
       if (subSisaEl) subSisaEl.textContent = 'Modal Awal dikurangi Total Belanja Harian hasilnya Rp 0';
-      if (formulaSisaDescEl) formulaSisaDescEl.textContent = 'Modal awal dikurangi belanja laci hasilnya Rp 0';
     }
   }
 
-  // Column B: Ringkasan Saldo Sistem
+  // Column B: 1. Denominasi Uang Fisik di Laci
+  const activeTypes = CASHBOOK_DENOM_LIST.filter(d => (Number(cb.denoms[d]) || 0) > 0).length;
+  const denomActiveCountEl = document.getElementById('cashbook-denom-active-count');
+  if (denomActiveCountEl) {
+    denomActiveCountEl.textContent = `${activeTypes} jenis pecahan terisi`;
+  }
+
+  const denomGridEl = document.getElementById('cashbook-denom-grid');
+  if (denomGridEl) {
+    denomGridEl.innerHTML = CASHBOOK_DENOM_LIST.map(denom => {
+      const qty = Number(cb.denoms[denom]) || 0;
+      const label = denom === 2000 ? '2rb / 1rb' : denom.toLocaleString('id-ID');
+      return `
+        <div class="cb-denom-item ${qty > 0 ? 'has-qty' : ''}">
+          <span class="cb-denom-label">Rp ${label}</span>
+          <div class="cb-denom-stepper">
+            <button type="button" class="cb-denom-btn" ${cb.isSaved ? 'disabled' : ''} onclick="updateCashbookDenom(${denom}, -1)" aria-label="Kurangi pecahan ${label}">−</button>
+            <input type="number" class="cb-denom-qty" ${cb.isSaved ? 'disabled' : ''} value="${qty}" min="0" step="1" aria-label="Jumlah lembar ${label}" onchange="updateCashbookDenom(${denom}, 0, this.value)">
+            <button type="button" class="cb-denom-btn" ${cb.isSaved ? 'disabled' : ''} onclick="updateCashbookDenom(${denom}, 1)" aria-label="Tambah pecahan ${label}">+</button>
+          </div>
+        </div>
+      `;
+    }).join('');
+  }
+
+  const denomTotalEl = document.getElementById('cashbook-denom-total');
+  if (denomTotalEl) {
+    denomTotalEl.textContent = formatRp(cb.denomTotal);
+  }
+
+  // Blind Count Mode vs Reconciled View
+  const verifyBtn = document.getElementById('btn-verify-blind-count');
+  const denomDiffEl = document.getElementById('cashbook-denom-diff');
+  const discrepancyBoxEl = document.getElementById('cashbook-discrepancy-box');
+  const discrepancyTitleEl = document.getElementById('cashbook-discrepancy-title');
+  const diffReasonInput = document.getElementById('cashbook-input-diff-reason');
+  const blindBannerEl = document.getElementById('cashbook-blind-banner');
+  const systemDetailsWrap = document.getElementById('cashbook-system-details-wrap');
+  const blindToggleBtn = document.getElementById('btn-toggle-blind-mode');
+
+  if (!cb.blindCountSubmitted) {
+    if (verifyBtn) verifyBtn.style.display = 'inline-flex';
+    if (denomDiffEl) denomDiffEl.style.display = 'none';
+    if (discrepancyBoxEl) discrepancyBoxEl.style.display = 'none';
+    if (blindBannerEl) blindBannerEl.style.display = 'flex';
+    if (systemDetailsWrap) systemDetailsWrap.style.display = 'none';
+    if (blindToggleBtn) {
+      blindToggleBtn.style.display = cb.isSaved ? 'none' : 'inline-flex';
+      blindToggleBtn.innerHTML = `<i data-lucide="eye" style="width:13px;height:13px;"></i> <span>Lihat Target Sistem</span>`;
+    }
+  } else {
+    if (verifyBtn) verifyBtn.style.display = 'none';
+    if (denomDiffEl) {
+      denomDiffEl.style.display = 'inline-flex';
+      if (cb.denomDiff === 0) {
+        denomDiffEl.className = 'cb-denom-diff-pill';
+        denomDiffEl.innerHTML = `<i data-lucide="check-circle-2" style="width:14px;height:14px;"></i> <span>Selisih Rp 0 (Tepat Cocok)</span>`;
+      } else if (cb.denomDiff > 0) {
+        denomDiffEl.className = 'cb-denom-diff-pill info';
+        denomDiffEl.innerHTML = `<i data-lucide="trending-up" style="width:14px;height:14px;"></i> <span>Selisih Lebih +${formatRp(cb.denomDiff)}</span>`;
+      } else {
+        denomDiffEl.className = 'cb-denom-diff-pill warn';
+        denomDiffEl.innerHTML = `<i data-lucide="alert-triangle" style="width:14px;height:14px;"></i> <span>Selisih Kurang -${formatRp(Math.abs(cb.denomDiff))}</span>`;
+      }
+    }
+    if (discrepancyBoxEl) {
+      if (cb.denomDiff !== 0) {
+        discrepancyBoxEl.style.display = 'flex';
+        const diffNominal = cb.denomDiff > 0
+          ? `Lebih +${formatRp(cb.denomDiff)}`
+          : `Kurang -${formatRp(Math.abs(cb.denomDiff))}`;
+        if (discrepancyTitleEl) {
+          discrepancyTitleEl.innerHTML = `Uang fisik <strong>${diffNominal}</strong> dibanding target sistem (${formatRp(Math.max(0, cb.totalTunai))}). Wajib isi alasan selisih sebelum kunci shift.`;
+        }
+        if (diffReasonInput && document.activeElement !== diffReasonInput) {
+          diffReasonInput.value = cb.diffReason;
+        }
+      } else {
+        discrepancyBoxEl.style.display = 'none';
+      }
+    }
+    if (blindBannerEl) blindBannerEl.style.display = 'none';
+    if (systemDetailsWrap) systemDetailsWrap.style.display = 'flex';
+    if (blindToggleBtn) {
+      blindToggleBtn.style.display = cb.isSaved ? 'none' : 'inline-flex';
+      blindToggleBtn.innerHTML = `<i data-lucide="eye-off" style="width:13px;height:13px;"></i> <span>Sembunyikan Target</span>`;
+    }
+  }
+
+  // Column B: 2. Ringkasan Saldo Sistem
   const valOmsetTunaiEl = document.getElementById('cashbook-val-omset-tunai');
   if (valOmsetTunaiEl) {
     valOmsetTunaiEl.textContent = cb.omsetTunai >= 0 ? formatRp(cb.omsetTunai) : formatSignedRp(cb.omsetTunai);
@@ -2002,18 +2160,18 @@ function renderCashbookSheet(isoDate = activeCashbookDate) {
 
   const ledgerBelanjaEl = document.getElementById('cashbook-ledger-belanja');
   if (ledgerBelanjaEl) {
-    ledgerBelanjaEl.textContent = `(${formatRp(cb.belanjaHarian)})`;
+    ledgerBelanjaEl.textContent = cb.belanjaHarian > 0 ? `-Rp ${cb.belanjaHarian.toLocaleString('id-ID')}` : 'Rp 0';
   }
 
   // Pendapatan & Online Inputs + Formatted Readouts
   const pendapatanInput = document.getElementById('cashbook-input-pendapatan');
   if (pendapatanInput && document.activeElement !== pendapatanInput) {
-    pendapatanInput.value = cb.pendapatan > 0 || cb.isPendapatanManual ? cb.pendapatan : '';
+    pendapatanInput.value = cb.pendapatan > 0 || cb.isPendapatanManual ? formatRpInput(cb.pendapatan) : '';
   }
 
   const onlineInput = document.getElementById('cashbook-input-online');
   if (onlineInput && document.activeElement !== onlineInput) {
-    onlineInput.value = cb.online > 0 || cb.isOnlineManual ? cb.online : '';
+    onlineInput.value = cb.online > 0 || cb.isOnlineManual ? formatRpInput(cb.online) : '';
   }
 
   const badgePendEl = document.getElementById('cashbook-badge-pendapatan');
@@ -2032,19 +2190,19 @@ function renderCashbookSheet(isoDate = activeCashbookDate) {
   if (readoutPendEl) readoutPendEl.textContent = formatRp(cb.pendapatan);
 
   const readoutOnlineEl = document.getElementById('cashbook-readout-online');
-  if (readoutOnlineEl) readoutOnlineEl.textContent = `${formatRp(cb.online)} (Langsung ke Bank)`;
+  if (readoutOnlineEl) readoutOnlineEl.textContent = formatRp(cb.online);
 
   const pendMetaEl = document.getElementById('cashbook-pendapatan-meta');
   if (pendMetaEl) {
     pendMetaEl.textContent = cb.isPendapatanManual
-      ? `(Manual • POS: ${cb.trxCount} trx)`
+      ? `(Input Manual • POS: ${cb.trxCount} transaksi)`
       : `(${cb.trxCount} transaksi POS)`;
   }
 
   const onlineMetaEl = document.getElementById('cashbook-online-meta');
   if (onlineMetaEl) {
     onlineMetaEl.textContent = cb.isOnlineManual
-      ? `Diisi manual (POS: ${formatRp(cb.posOnline)})`
+      ? `Diisi manual (Data POS: ${formatRp(cb.posOnline)})`
       : `Otomatis dari ${cb.onlineCount} transaksi QRIS/Transfer`;
   }
 
@@ -2056,10 +2214,7 @@ function renderCashbookSheet(isoDate = activeCashbookDate) {
   // Equation Preview & Target Uang Fisik Wajib Ada di Laci
   const eqPreviewEl = document.getElementById('cashbook-equation-preview');
   if (eqPreviewEl) {
-    const sisaOperator = cb.sisaModal < 0
-      ? `- ${Math.abs(cb.sisaModal).toLocaleString('id-ID')}`
-      : `+ ${cb.sisaModal.toLocaleString('id-ID')}`;
-    eqPreviewEl.textContent = `Rumus Buku Kas: ${cb.pendapatan.toLocaleString('id-ID')} ${sisaOperator} - ${cb.online.toLocaleString('id-ID')} = ${cb.totalTunai.toLocaleString('id-ID')}`;
+    eqPreviewEl.textContent = `Modal ${formatRp(cb.modalAwal)} + Omset Tunai ${formatRp(cb.omsetTunai)} − Belanja ${formatRp(cb.belanjaHarian)}`;
   }
 
   const valTunaiEl = document.getElementById('cashbook-val-tunai');
@@ -2069,51 +2224,7 @@ function renderCashbookSheet(isoDate = activeCashbookDate) {
       : formatRp(cb.totalTunai);
   }
 
-  // Column B: Denominasi Uang Fisik di Laci
-  const denomActiveCountEl = document.getElementById('cashbook-denom-active-count');
-  if (denomActiveCountEl) {
-    const activeTypes = CASHBOOK_DENOM_LIST.filter(d => (Number(cb.denoms[d]) || 0) > 0).length;
-    denomActiveCountEl.textContent = `${activeTypes} Pecahan Aktif`;
-  }
-
-  const denomGridEl = document.getElementById('cashbook-denom-grid');
-  if (denomGridEl) {
-    denomGridEl.innerHTML = CASHBOOK_DENOM_LIST.map(denom => {
-      const qty = Number(cb.denoms[denom]) || 0;
-      const label = denom === 2000 ? '2rb / 1rb' : denom.toLocaleString('id-ID');
-      return `
-        <div class="cb-denom-item">
-          <span class="cb-denom-label">${label}</span>
-          <div class="cb-denom-stepper">
-            <button type="button" class="cb-denom-btn" onclick="updateCashbookDenom(${denom}, -1)" aria-label="Kurangi pecahan ${label}">-</button>
-            <input type="number" class="cb-denom-qty" value="${qty}" min="0" step="1" aria-label="Jumlah lembar ${label}" onchange="updateCashbookDenom(${denom}, 0, this.value)">
-            <button type="button" class="cb-denom-btn" onclick="updateCashbookDenom(${denom}, 1)" aria-label="Tambah pecahan ${label}">+</button>
-          </div>
-        </div>
-      `;
-    }).join('');
-  }
-
-  const denomTotalEl = document.getElementById('cashbook-denom-total');
-  if (denomTotalEl) {
-    denomTotalEl.textContent = formatRp(cb.denomTotal);
-  }
-
-  const denomDiffEl = document.getElementById('cashbook-denom-diff');
-  if (denomDiffEl) {
-    if (cb.denomDiff === 0) {
-      denomDiffEl.className = 'cb-denom-diff-pill';
-      denomDiffEl.innerHTML = `<i data-lucide="check" style="width:13px;height:13px;"></i> <span>Selisih Rp 0 (Tepat Cocok)</span>`;
-    } else if (cb.denomDiff > 0) {
-      denomDiffEl.className = 'cb-denom-diff-pill info';
-      denomDiffEl.innerHTML = `<i data-lucide="trending-up" style="width:13px;height:13px;"></i> <span>Lebih +${formatRp(cb.denomDiff)}</span>`;
-    } else {
-      denomDiffEl.className = 'cb-denom-diff-pill warn';
-      denomDiffEl.innerHTML = `<i data-lucide="alert-triangle" style="width:13px;height:13px;"></i> <span>Kurang -${formatRp(Math.abs(cb.denomDiff))}</span>`;
-    }
-  }
-
-  // Smart 1-Click Split Chips
+  // Smart 1-Click Split Chips (Hanya beri state .active jika nilainya benar-benar sama dengan input saat ini!)
   const splitBarEl = document.getElementById('cashbook-quick-split-bar');
   if (splitBarEl) {
     if (cb.totalTunai > 0) {
@@ -2121,59 +2232,81 @@ function renderCashbookSheet(isoDate = activeCashbookDate) {
       const roundSave100 = Math.floor(cb.totalTunai / 100000) * 100000;
       const remEsok100 = cb.totalTunai - roundSave100;
       if (roundSave100 > 0 && remEsok100 > 0) {
+        const isMatched = cb.saveAmount === roundSave100 && cb.modalEsok === remEsok100;
         chips.push(`
-          <button type="button" class="btn-split-chip primary-suggest" onclick="applyQuickSplit(${roundSave100}, ${remEsok100})">
-            Saran Bulat: Setor ${formatRp(roundSave100)} / Laci Esok ${formatRp(remEsok100)}
+          <button type="button" class="btn-split-chip ${isMatched ? 'active' : ''}" aria-pressed="${isMatched}" onclick="applyQuickSplit(${roundSave100}, ${remEsok100})">
+            ${isMatched ? '✓ ' : ''}Saran Bulat: Setor ${formatRp(roundSave100)} / Modal Besok ${formatRp(remEsok100)}
           </button>
         `);
       }
       [50000, 80000, 100000].forEach(targetEsok => {
-        if (cb.totalTunai > targetEsok && targetEsok !== remEsok100) {
+        if (cb.totalTunai >= targetEsok && targetEsok !== remEsok100) {
           const targetSave = cb.totalTunai - targetEsok;
+          const isMatched = cb.saveAmount === targetSave && cb.modalEsok === targetEsok;
           chips.push(`
-            <button type="button" class="btn-split-chip" onclick="applyQuickSplit(${targetSave}, ${targetEsok})">
-              Laci Esok Rp ${targetEsok / 1000}rb (Setor ${formatRp(targetSave)})
+            <button type="button" class="btn-split-chip ${isMatched ? 'active' : ''}" aria-pressed="${isMatched}" onclick="applyQuickSplit(${targetSave}, ${targetEsok})">
+              ${isMatched ? '✓ ' : ''}Modal Besok Rp ${targetEsok / 1000}rb (Setor ${formatRp(targetSave)})
             </button>
           `);
         }
       });
       splitBarEl.innerHTML = chips.join('');
     } else {
-      splitBarEl.innerHTML = `<span style="font-size:11px; color:var(--text-muted);">Saran pembagian cepat aktif saat saldo fisik laci lebih dari Rp 0.</span>`;
+      splitBarEl.innerHTML = `<span style="font-size:12px; color:var(--text-secondary);">Pilihan pembagian cepat aktif saat saldo kas laci lebih dari Rp 0.</span>`;
     }
   }
 
-  // Alokasi Save & Modal Esok + Live Formatted Readouts
+  // Alokasi Save & Modal Esok (Formatted with thousand separator, tanpa duplikasi angka di atas field)
   const saveInput = document.getElementById('cashbook-input-save');
   if (saveInput && document.activeElement !== saveInput) {
-    saveInput.value = cb.saveAmount > 0 ? cb.saveAmount : (cashbook[activeCashbookDate]?.saveAmount === 0 ? 0 : '');
+    saveInput.value = formatRpInput(cb.saveAmount);
   }
 
   const modalEsokInput = document.getElementById('cashbook-input-modal-esok');
   if (modalEsokInput && document.activeElement !== modalEsokInput) {
-    modalEsokInput.value = cb.modalEsok > 0 ? cb.modalEsok : (cashbook[activeCashbookDate]?.modalEsok === 0 ? 0 : '');
+    modalEsokInput.value = formatRpInput(cb.modalEsok);
   }
-
-  const readoutSaveEl = document.getElementById('cashbook-readout-save');
-  if (readoutSaveEl) readoutSaveEl.textContent = formatRp(cb.saveAmount);
-
-  const readoutEsokEl = document.getElementById('cashbook-readout-modal-esok');
-  if (readoutEsokEl) readoutEsokEl.textContent = formatRp(cb.modalEsok);
 
   const allocAlertEl = document.getElementById('cashbook-allocation-alert');
   if (allocAlertEl) {
     if (cb.totalTunai < 0) {
       allocAlertEl.className = 'cashbook-alloc-feedback warn';
-      allocAlertEl.innerHTML = `Total Tunai bernilai minus (<strong>${formatSignedRp(cb.totalTunai)}</strong>). Pastikan nominal <strong>Pendapatan</strong> dan <strong>Online</strong> sudah sesuai.`;
+      allocAlertEl.innerHTML = `Total Tunai bernilai minus (<strong>${formatSignedRp(cb.totalTunai)}</strong>). Periksa kembali nominal <strong>Penjualan</strong> dan <strong>Non-Tunai</strong>.`;
     } else if (cb.saveAmount > cb.totalTunai) {
       allocAlertEl.className = 'cashbook-alloc-feedback warn';
-      allocAlertEl.innerHTML = `Nominal <strong>Setor (${formatRp(cb.saveAmount)})</strong> melebihi <strong>Uang Fisik Laci (${formatRp(cb.totalTunai)})</strong> sebesar ${formatRp(cb.saveAmount - cb.totalTunai)}.`;
+      allocAlertEl.innerHTML = `Nominal <strong>Setor (${formatRp(cb.saveAmount)})</strong> melebihi <strong>Target Tunai Laci (${formatRp(cb.totalTunai)})</strong> sebesar ${formatRp(cb.saveAmount - cb.totalTunai)}.`;
     } else if (cb.totalTunai > 0) {
       allocAlertEl.className = 'cashbook-alloc-feedback ok';
-      allocAlertEl.innerHTML = `Sudah Pas: <strong>Setor Owner (${formatRp(cb.saveAmount)})</strong> + <strong>Tinggal di Laci Esok (${formatRp(cb.modalEsok)})</strong> = <strong>Total Laci (${formatRp(cb.totalTunai)})</strong>.`;
+      allocAlertEl.innerHTML = `Alokasi Pas: <strong>Setor Owner (${formatRp(cb.saveAmount)})</strong> + <strong>Modal Besok (${formatRp(cb.modalEsok)})</strong> = <strong>${formatRp(cb.totalTunai)}</strong>.`;
     } else {
       allocAlertEl.className = 'cashbook-alloc-feedback';
-      allocAlertEl.innerHTML = `Ketik nominal <strong>Setor</strong> atau <strong>Tinggal di Laci</strong>, pasangan nilainya dihitung otomatis.`;
+      allocAlertEl.innerHTML = `Ketik nominal <strong>Setor</strong> atau <strong>Modal Besok</strong>, pasangan nilainya dihitung otomatis.`;
+    }
+  }
+
+  // Sticky Footer Audit Trail & Lock Button State
+  const auditBar = document.getElementById('cashbook-audit-trail');
+  const auditText = document.getElementById('cashbook-audit-text');
+  const lockBtn = document.getElementById('btn-save-cashbook');
+  if (cb.isSaved) {
+    if (auditBar) auditBar.style.display = 'flex';
+    const timeStr = cb.closedAt
+      ? new Date(cb.closedAt).toLocaleString('id-ID', { day: '2-digit', month: 'short', year: 'numeric', hour: '2-digit', minute: '2-digit' }) + ' WIB'
+      : cb.friendlyDate;
+    if (auditText) {
+      auditText.innerHTML = `Terkunci • Dihitung oleh <strong>${escHtml(cb.closedBy || cashierName)}</strong> (${escHtml(timeStr)})`;
+    }
+    if (lockBtn) {
+      lockBtn.disabled = true;
+      lockBtn.classList.add('locked');
+      lockBtn.innerHTML = `<i data-lucide="check-circle-2" style="width:17px;height:17px;"></i> Shift Sudah Dikunci &amp; Tersimpan`;
+    }
+  } else {
+    if (auditBar) auditBar.style.display = 'none';
+    if (lockBtn) {
+      lockBtn.disabled = false;
+      lockBtn.classList.remove('locked');
+      lockBtn.innerHTML = `<i data-lucide="lock" style="width:17px;height:17px;"></i> Kunci &amp; Simpan Tutup Shift`;
     }
   }
 
@@ -2189,6 +2322,8 @@ window.shiftCashbookDate = function(deltaDays) {
     const mm = String(d.getMonth() + 1).padStart(2, '0');
     const dd = String(d.getDate()).padStart(2, '0');
     activeCashbookDate = `${yyyy}-${mm}-${dd}`;
+    toggleModalAwalEdit(false);
+    toggleOmsetManualEdit(false);
     renderExpense();
   } catch (err) {
     console.error(err);
@@ -2197,12 +2332,16 @@ window.shiftCashbookDate = function(deltaDays) {
 
 window.setCashbookToday = function() {
   activeCashbookDate = new Date().toISOString().split('T')[0];
+  toggleModalAwalEdit(false);
+  toggleOmsetManualEdit(false);
   renderExpense();
 };
 
 window.selectCashbookDate = function(isoDate) {
   if (!isoDate) return;
   activeCashbookDate = isoDate;
+  toggleModalAwalEdit(false);
+  toggleOmsetManualEdit(false);
   switchExpenseMode('CASHBOOK');
   renderExpense();
   const sheet = document.getElementById('cashbook-sheet');
@@ -2214,6 +2353,7 @@ window.resetCashbookModalToCarryOver = function() {
     cashbook[activeCashbookDate].modalAwal = null;
     saveCashbook();
   }
+  toggleModalAwalEdit(false);
   renderExpense();
   showToast('Modal Awal dikembalikan ke sisa modal kemarin otomatis', 'info');
 };
@@ -2224,11 +2364,17 @@ window.resetCashbookOmsetToPos = function() {
     cashbook[activeCashbookDate].manualOnline = null;
     saveCashbook();
   }
+  toggleOmsetManualEdit(false);
   renderExpense();
-  showToast('Pendapatan & Online dikembalikan ke data transaksi POS otomatis', 'info');
+  showToast('Penjualan & Non-Tunai dikembalikan ke data transaksi POS otomatis', 'info');
 };
 
 window.handleQuickAddExpense = function() {
+  const entry = ensureCashbookEntry(activeCashbookDate);
+  if (entry.isSaved) {
+    return showToast('Shift tanggal ini sudah dikunci. Klik Buka Kunci jika perlu menambah pengeluaran.', 'error');
+  }
+
   const catSelect = document.getElementById('cashbook-quick-cat');
   const descInput = document.getElementById('cashbook-quick-desc');
   const amtInput = document.getElementById('cashbook-quick-amount');
@@ -2236,11 +2382,11 @@ window.handleQuickAddExpense = function() {
 
   const category = catSelect ? catSelect.value : 'KAFE';
   const desc = descInput ? descInput.value.trim() : '';
-  const amount = parseInt(amtInput ? amtInput.value : 0, 10);
+  const amount = parseRpInput(amtInput ? amtInput.value : '') || 0;
   const fundSource = activeQuickFundSource === 'KARYAWAN' ? 'KARYAWAN' : 'KASIR';
   const employeeName = empInput ? empInput.value.trim() : '';
 
-  if (!desc || isNaN(amount) || amount <= 0) {
+  if (!desc || amount <= 0) {
     return showToast('Isi keterangan barang dan nominal Rupiah dengan benar', 'error');
   }
   if (fundSource === 'KARYAWAN' && !employeeName) {
@@ -2291,27 +2437,133 @@ window.handleQuickAddExpense = function() {
   }
 };
 
+window.requestCloseShiftConfirmation = function() {
+  const entry = ensureCashbookEntry(activeCashbookDate);
+  if (entry.isSaved) return;
+
+  // Pastikan rekonsiliasi dibuka terlebih dahulu jika kasir belum klik Cocokkan
+  if (!entry.blindCountSubmitted) {
+    entry.blindCountSubmitted = true;
+    saveCashbook();
+    renderCashbookSheet(activeCashbookDate);
+  }
+
+  const cb = getCashbookCalculation(activeCashbookDate);
+  const diffReasonInput = document.getElementById('cashbook-input-diff-reason');
+  if (diffReasonInput) {
+    entry.diffReason = diffReasonInput.value.trim();
+    saveCashbook();
+  }
+
+  const currentReason = (entry.diffReason || '').trim();
+  if (cb.denomDiff !== 0 && !currentReason) {
+    showToast('Terdapat selisih uang fisik! Wajib isi Alasan / Kronologi Selisih Kas sebelum kunci shift.', 'error');
+    const input = document.getElementById('cashbook-input-diff-reason');
+    if (input) {
+      input.scrollIntoView({ behavior: 'smooth', block: 'center' });
+      setTimeout(() => input.focus(), 120);
+    }
+    return;
+  }
+
+  const cashierName = currentUser ? currentUser.name : 'Admin Utama';
+  const nowStr = new Date().toLocaleTimeString('id-ID', { hour: '2-digit', minute: '2-digit' }) + ' WIB';
+  const diffStatusHtml = cb.denomDiff === 0
+    ? `<span class="cb-confirm-badge ok">Tepat Cocok (Selisih Rp 0)</span>`
+    : `<span class="cb-confirm-badge warn">${cb.denomDiff > 0 ? 'Lebih +' + formatRp(cb.denomDiff) : 'Kurang -' + formatRp(Math.abs(cb.denomDiff))}</span>`;
+
+  const bodyEl = document.getElementById('cb-confirm-close-body');
+  if (bodyEl) {
+    bodyEl.innerHTML = `
+      <div class="cb-confirm-row">
+        <span>Tanggal &amp; Petugas Hitung</span>
+        <strong>${escHtml(cb.friendlyDate)} • ${escHtml(cashierName)} (${nowStr})</strong>
+      </div>
+      <div class="cb-confirm-row">
+        <span>Target Uang Tunai Sistem</span>
+        <strong class="font-numeric">${formatRp(Math.max(0, cb.totalTunai))}</strong>
+      </div>
+      <div class="cb-confirm-row">
+        <span>Total Uang Fisik Dihitung</span>
+        <strong class="font-numeric">${formatRp(cb.denomTotal)}</strong>
+      </div>
+      <div class="cb-confirm-row">
+        <span>Status Rekonsiliasi Fisik</span>
+        ${diffStatusHtml}
+      </div>
+      ${cb.denomDiff !== 0 ? `
+        <div class="cb-confirm-reason-note">
+          <span>Alasan Selisih:</span>
+          <strong>"${escHtml(currentReason)}"</strong>
+        </div>
+      ` : ''}
+      <hr class="cb-confirm-divider">
+      <div class="cb-confirm-row highlight">
+        <span>Setor ke Owner / Brankas</span>
+        <strong class="font-numeric" style="color:var(--primary);">${formatRp(cb.saveAmount)}</strong>
+      </div>
+      <div class="cb-confirm-row highlight">
+        <span>Modal Tinggal di Laci (Besok)</span>
+        <strong class="font-numeric" style="color:var(--success);">${formatRp(cb.modalEsok)}</strong>
+      </div>
+    `;
+  }
+
+  document.getElementById('modal-confirm-close-shift')?.classList.add('show');
+  lucide.createIcons();
+};
+
+window.closeConfirmShiftModal = function() {
+  document.getElementById('modal-confirm-close-shift')?.classList.remove('show');
+};
+
+window.unlockCurrentCashbook = function() {
+  const entry = ensureCashbookEntry(activeCashbookDate);
+  entry.isSaved = false;
+  entry.updatedAt = Date.now();
+  saveCashbook();
+  renderExpense();
+  showToast('Kunci shift dibuka kembali untuk koreksi data.', 'info');
+};
+
 window.saveCurrentCashbook = function(showNotif = true) {
   const entry = ensureCashbookEntry(activeCashbookDate);
+  const diffReasonInput = document.getElementById('cashbook-input-diff-reason');
+  if (diffReasonInput) {
+    entry.diffReason = diffReasonInput.value.trim();
+  }
+
   const cb = getCashbookCalculation(activeCashbookDate);
+  if (cb.denomDiff !== 0 && !(entry.diffReason || '').trim()) {
+    closeConfirmShiftModal();
+    showToast('Wajib isi Alasan Selisih Kas sebelum mengunci shift.', 'error');
+    document.getElementById('cashbook-input-diff-reason')?.focus();
+    return;
+  }
 
   entry.modalAwal = cb.modalAwal;
   entry.saveAmount = cb.saveAmount;
   entry.modalEsok = cb.modalEsok;
+  entry.blindCountSubmitted = true;
   entry.isSaved = true;
+  entry.closedBy = currentUser ? currentUser.name : 'Admin Utama';
+  entry.closedAt = Date.now();
   entry.updatedAt = Date.now();
 
   saveCashbook();
+  closeConfirmShiftModal();
+  toggleModalAwalEdit(false);
+  toggleOmsetManualEdit(false);
   renderExpense();
 
   if (showNotif) {
-    showToast(`Shift ditutup & disimpan! Modal Esok (${formatRp(cb.modalEsok)}) otomatis menjadi Modal Pagi esok hari.`, 'success');
+    showToast(`Shift berhasil dikunci oleh ${entry.closedBy}! Modal Besok (${formatRp(cb.modalEsok)}) siap untuk shift berikutnya.`, 'success');
   }
 };
 
 window.openCashbookReceiptModal = function(isoDate = activeCashbookDate) {
   const cb = getCashbookCalculation(isoDate);
-  const cashierDisplay = currentUser ? currentUser.name : 'Kasir 1966';
+  const cashierDisplay = cb.closedBy || (currentUser ? currentUser.name : 'Kasir 1966');
 
   window.currentReceiptTrx = {
     isCashbookReceipt: true,
@@ -2340,7 +2592,8 @@ window.openCashbookReceiptModal = function(isoDate = activeCashbookDate) {
       modalEsok: cb.modalEsok,
       denominations: cb.denoms,
       totalFisikDenom: cb.denomTotal,
-      selisihFisik: cb.denomDiff
+      selisihFisik: cb.denomDiff,
+      diffReason: cb.diffReason
     }
   };
 
@@ -2351,7 +2604,6 @@ window.openCashbookReceiptModal = function(isoDate = activeCashbookDate) {
   const table = document.getElementById('receipt-items-table');
   table.innerHTML = '';
 
-  // 1. Modal Awal Row
   const trModal = document.createElement('tr');
   trModal.innerHTML = `
     <td style="padding-bottom:4px;"><strong>Modal Awal Laci</strong></td>
@@ -2359,7 +2611,6 @@ window.openCashbookReceiptModal = function(isoDate = activeCashbookDate) {
   `;
   table.appendChild(trModal);
 
-  // 2. Belanja Harian Header & Items
   const trShopHead = document.createElement('tr');
   trShopHead.innerHTML = `<td colspan="2" style="color:#444; font-weight:700; padding-top:2px;">Belanja Harian:</td>`;
   table.appendChild(trShopHead);
@@ -2372,14 +2623,13 @@ window.openCashbookReceiptModal = function(isoDate = activeCashbookDate) {
     cb.shoppingItems.forEach(item => {
       const tr = document.createElement('tr');
       tr.innerHTML = `
-        <td style="padding-left:6px;">* ${item.desc}</td>
+        <td style="padding-left:6px;">* ${escHtml(item.desc)}</td>
         <td style="text-align:right;">${formatRp(item.amount)}</td>
       `;
       table.appendChild(tr);
     });
   }
 
-  // 3. Total Belanja & Sisa Modal
   const trTotShop = document.createElement('tr');
   trTotShop.innerHTML = `
     <td style="border-top:1px dashed #666; padding-top:4px;">Total Belanja</td>
@@ -2394,7 +2644,6 @@ window.openCashbookReceiptModal = function(isoDate = activeCashbookDate) {
   `;
   table.appendChild(trSisa);
 
-  // Summary Table Rows
   const subEl = document.getElementById('receipt-subtotal');
   if (subEl && subEl.previousElementSibling) subEl.previousElementSibling.textContent = 'Pendapatan';
   if (subEl) subEl.textContent = formatRp(cb.pendapatan);
@@ -2418,7 +2667,7 @@ window.openCashbookReceiptModal = function(isoDate = activeCashbookDate) {
   const chgRow = document.getElementById('receipt-change-row');
   const chgEl = document.getElementById('receipt-change');
   if (chgRow) chgRow.style.display = 'table-row';
-  if (chgEl && chgEl.previousElementSibling) chgEl.previousElementSibling.textContent = 'Modal Esok';
+  if (chgEl && chgEl.previousElementSibling) chgEl.previousElementSibling.textContent = 'Modal Besok';
   if (chgEl) chgEl.textContent = formatRp(cb.modalEsok);
 
   document.getElementById('modal-receipt').classList.add('show');
@@ -2436,13 +2685,17 @@ function getCashbookDraftData(isoDate = activeCashbookDate) {
   const jam = ts => ts ? new Date(ts).toLocaleTimeString('id-ID', { hour: '2-digit', minute: '2-digit' }) : '-';
   const items = [...cb.shoppingItems, ...cb.pendingReimbItems];
   const diff = cb.denomDiff;
-  const diffLabel = diff === 0 ? 'Cocok (Selisih Rp 0)' : (diff > 0 ? `Lebih ${formatRp(diff)}` : `Kurang ${formatRp(-diff)}`);
+  const diffBase = diff === 0 ? 'Cocok (Selisih Rp 0)' : (diff > 0 ? `Lebih ${formatRp(diff)}` : `Kurang ${formatRp(-diff)}`);
+  const diffLabel = (diff !== 0 && cb.diffReason) ? `${diffBase} — Alasan: ${cb.diffReason}` : diffBase;
+  const closedInfo = cb.isSaved && cb.closedAt
+    ? `Shift Terkunci (${jam(cb.closedAt)} WIB)`
+    : (cb.isSaved ? 'Shift Terkunci' : 'Belum Dikunci (Shift Aktif)');
   return {
     cb,
     diffLabel,
     docNo: 'KAS-' + isoDate.replace(/-/g, ''),
-    cashier: currentUser ? currentUser.name : 'Kasir 1966',
-    status: cb.isSaved ? 'Shift Ditutup' : 'Draft (Shift Aktif)',
+    cashier: cb.closedBy || (currentUser ? currentUser.name : 'Kasir 1966'),
+    status: closedInfo,
     kpis: [
       ['Modal Awal Pagi', formatRp(cb.modalAwal)],
       ['Belanja Kas Laci', '-' + formatRp(cb.belanjaHarian)],
@@ -2450,13 +2703,13 @@ function getCashbookDraftData(isoDate = activeCashbookDate) {
       ['Target Fisik Laci', formatSignedRp(cb.totalTunai)]
     ],
     recon: [
-      ['Total Pendapatan POS', formatRp(cb.pendapatan)],
+      ['Total Penjualan POS', formatRp(cb.pendapatan)],
       ['(-) QRIS & Transfer', '-' + formatRp(cb.online)],
       ['(=) Omset Tunai Masuk Laci', formatSignedRp(cb.omsetTunai)],
       ['(+/-) Sisa Modal Pagi', formatSignedRp(cb.sisaModal)],
-      ['Uang Fisik Wajib di Laci', formatSignedRp(cb.totalTunai)],
-      ['Setor ke Owner (Save)', formatRp(cb.saveAmount)],
-      ['Tinggal di Laci (Modal Esok)', formatRp(cb.modalEsok)]
+      ['Target Uang Tunai di Laci', formatSignedRp(cb.totalTunai)],
+      ['Setor ke Owner (Brankas)', formatRp(cb.saveAmount)],
+      ['Modal Tinggal di Laci (Besok)', formatRp(cb.modalEsok)]
     ],
     denom: CASHBOOK_DENOM_LIST.map(d => {
       const q = Number(cb.denoms[d]) || 0;
@@ -2489,7 +2742,8 @@ window.openCashbookDraftModal = function(isoDate = activeCashbookDate) {
     <div class="cb-draft-meta">
       <span>No. Dokumen <strong>${d.docNo}</strong></span>
       <span>Tanggal <strong>${escHtml(d.cb.friendlyDate)}</strong></span>
-      <span>Kasir <strong>${escHtml(d.cashier)}</strong></span>
+      <span>Petugas <strong>${escHtml(d.cashier)}</strong></span>
+      <span>Status <strong>${escHtml(d.status)}</strong></span>
       <span class="cb-draft-pill ${d.cb.denomDiff === 0 ? 'ok' : 'warn'}">${escHtml(d.diffLabel)}</span>
     </div>
     <div class="cb-draft-kpis">
@@ -2583,7 +2837,7 @@ window.exportCashbookExcel = async function(isoDate = activeCashbookDate) {
       td{border:1px solid #D9C3B0;padding:5px 10px} tfoot td{background:#F5EEEB;font-weight:bold;color:#4B151E}
     </style></head><body>
     <h2>1966 CAFFE - LEMBAR AUDIT &amp; REKAP KAS LACI HARIAN</h2>
-    <p>No: <b>${d.docNo}</b> | ${escHtml(d.cb.friendlyDate)} | Kasir: <b>${escHtml(d.cashier)}</b> | ${d.status} | Status Fisik: <b>${escHtml(d.diffLabel)}</b></p>
+    <p>No: <b>${d.docNo}</b> | ${escHtml(d.cb.friendlyDate)} | Kasir: <b>${escHtml(d.cashier)}</b> | ${escHtml(d.status)} | Status Fisik: <b>${escHtml(d.diffLabel)}</b></p>
     ${section('Ringkasan', cbDraftTable(['Indikator', 'Nominal'], d.kpis))}
     ${section('A. Rekonsiliasi &amp; Alokasi', cbDraftTable(CB_DRAFT_HEADS.recon, d.recon))}
     ${section('B. Audit Pecahan Uang Fisik', cbDraftTable(CB_DRAFT_HEADS.denom, d.denom, d.denomFoot))}
@@ -2597,7 +2851,7 @@ window.exportCashbookExcel = async function(isoDate = activeCashbookDate) {
   }
 };
 
-// Setup Live Input Listeners for Cashbook Sheet
+// Setup Live Input Listeners for Cashbook Sheet (with automatic thousand separator formatting)
 let cashbookListenersInitialized = false;
 function setupCashbookListeners() {
   if (cashbookListenersInitialized) return;
@@ -2607,15 +2861,25 @@ function setupCashbookListeners() {
   dateInput?.addEventListener('change', (e) => {
     if (e.target.value) {
       activeCashbookDate = e.target.value;
+      toggleModalAwalEdit(false);
+      toggleOmsetManualEdit(false);
       renderExpense();
     }
+  });
+
+  const quickAmtInput = document.getElementById('cashbook-quick-amount');
+  quickAmtInput?.addEventListener('input', (e) => {
+    const parsed = parseRpInput(e.target.value);
+    e.target.value = parsed !== null ? formatRpInput(parsed) : '';
   });
 
   const modalInput = document.getElementById('cashbook-input-modal');
   modalInput?.addEventListener('input', (e) => {
     const entry = ensureCashbookEntry(activeCashbookDate);
-    const raw = e.target.value.trim();
-    entry.modalAwal = raw === '' ? null : Math.max(0, parseInt(raw, 10) || 0);
+    if (entry.isSaved) return;
+    const parsed = parseRpInput(e.target.value);
+    e.target.value = parsed !== null ? formatRpInput(parsed) : '';
+    entry.modalAwal = parsed;
     entry.updatedAt = Date.now();
     saveCashbook();
     renderExpense();
@@ -2624,8 +2888,10 @@ function setupCashbookListeners() {
   const pendInput = document.getElementById('cashbook-input-pendapatan');
   pendInput?.addEventListener('input', (e) => {
     const entry = ensureCashbookEntry(activeCashbookDate);
-    const raw = e.target.value.trim();
-    entry.manualPendapatan = raw === '' ? null : Math.max(0, parseInt(raw, 10) || 0);
+    if (entry.isSaved) return;
+    const parsed = parseRpInput(e.target.value);
+    e.target.value = parsed !== null ? formatRpInput(parsed) : '';
+    entry.manualPendapatan = parsed;
     entry.updatedAt = Date.now();
     saveCashbook();
     renderExpense();
@@ -2634,8 +2900,10 @@ function setupCashbookListeners() {
   const onlineInput = document.getElementById('cashbook-input-online');
   onlineInput?.addEventListener('input', (e) => {
     const entry = ensureCashbookEntry(activeCashbookDate);
-    const raw = e.target.value.trim();
-    entry.manualOnline = raw === '' ? null : Math.max(0, parseInt(raw, 10) || 0);
+    if (entry.isSaved) return;
+    const parsed = parseRpInput(e.target.value);
+    e.target.value = parsed !== null ? formatRpInput(parsed) : '';
+    entry.manualOnline = parsed;
     entry.updatedAt = Date.now();
     saveCashbook();
     renderExpense();
@@ -2644,8 +2912,10 @@ function setupCashbookListeners() {
   const saveInput = document.getElementById('cashbook-input-save');
   saveInput?.addEventListener('input', (e) => {
     const entry = ensureCashbookEntry(activeCashbookDate);
-    const raw = e.target.value.trim();
-    const saveVal = raw === '' ? 0 : Math.max(0, parseInt(raw, 10) || 0);
+    if (entry.isSaved) return;
+    const parsed = parseRpInput(e.target.value);
+    const saveVal = parsed ?? 0;
+    e.target.value = parsed !== null ? formatRpInput(saveVal) : '';
     entry.saveAmount = saveVal;
     entry.lastEditedAlloc = 'SAVE';
     const cb = getCashbookCalculation(activeCashbookDate);
@@ -2658,8 +2928,10 @@ function setupCashbookListeners() {
   const modalEsokInput = document.getElementById('cashbook-input-modal-esok');
   modalEsokInput?.addEventListener('input', (e) => {
     const entry = ensureCashbookEntry(activeCashbookDate);
-    const raw = e.target.value.trim();
-    const esokVal = raw === '' ? 0 : Math.max(0, parseInt(raw, 10) || 0);
+    if (entry.isSaved) return;
+    const parsed = parseRpInput(e.target.value);
+    const esokVal = parsed ?? 0;
+    e.target.value = parsed !== null ? formatRpInput(esokVal) : '';
     entry.modalEsok = esokVal;
     entry.lastEditedAlloc = 'MODAL_ESOK';
     const cb = getCashbookCalculation(activeCashbookDate);
@@ -2667,6 +2939,14 @@ function setupCashbookListeners() {
     entry.updatedAt = Date.now();
     saveCashbook();
     renderExpense();
+  });
+
+  const diffReasonInput = document.getElementById('cashbook-input-diff-reason');
+  diffReasonInput?.addEventListener('input', (e) => {
+    const entry = ensureCashbookEntry(activeCashbookDate);
+    entry.diffReason = e.target.value;
+    entry.updatedAt = Date.now();
+    saveCashbook();
   });
 }
 

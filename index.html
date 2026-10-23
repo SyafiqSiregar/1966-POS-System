@@ -100,7 +100,7 @@
             <i data-lucide="receipt"></i> Riwayat Transaksi
           </button>
           <button class="nav-item" data-target="expense">
-            <i data-lucide="wallet"></i> Biaya Operasional
+            <i data-lucide="wallet"></i> Buku Kas & Biaya
           </button>
           <button class="nav-item admin-only" data-target="attendance-report" id="nav-btn-attendance-report">
             <i data-lucide="calendar-check"></i> Rekap Kehadiran
@@ -592,43 +592,40 @@
 
       <!-- 5. PENGELUARAN & BIAYA OPERASIONAL -->
       <section id="expense" class="page-view">
-        <!-- HEADER UTAMA BUKU KAS LACI & BIAYA -->
+        <!-- HEADER UTAMA BUKU KAS & BIAYA -->
         <header class="cb-top-header">
           <div class="cb-top-left">
             <div class="cb-top-date-line">
               <button type="button" class="cb-date-arrow" onclick="shiftCashbookDate(-1)" title="Tanggal Sebelumnya" aria-label="Tanggal Sebelumnya">
-                <i data-lucide="chevron-left" style="width:14px;height:14px;"></i>
+                <i data-lucide="chevron-left" style="width:16px;height:16px;"></i>
               </button>
               <span class="cb-top-date-text" id="cashbook-date-friendly">SABTU, 17 OKTOBER 2026</span>
               <button type="button" class="cb-date-arrow" onclick="shiftCashbookDate(1)" title="Tanggal Berikutnya" aria-label="Tanggal Berikutnya">
-                <i data-lucide="chevron-right" style="width:14px;height:14px;"></i>
+                <i data-lucide="chevron-right" style="width:16px;height:16px;"></i>
               </button>
               <input type="date" id="cashbook-active-date" class="cb-date-picker-mini" aria-label="Pilih Tanggal Buku Kas">
               <button type="button" class="cb-btn-today-mini" id="btn-cashbook-today" onclick="setCashbookToday()">Hari Ini</button>
               <span class="cb-top-dot">•</span>
               <span class="cb-top-branch">1966 Caffe • Cabang Utama</span>
             </div>
-            <h2 class="cb-top-title">Buku Kas Laci & Biaya</h2>
+            <h2 class="cb-top-title">Buku Kas &amp; Biaya</h2>
           </div>
 
           <div class="cb-top-center">
             <div class="cb-shift-status-pill" id="cashbook-status-pill">
               <span class="cb-shift-dot"></span>
-              <span id="cashbook-shift-label">Shift 1 - Laci Terbuka (Admin Utama)</span>
+              <span id="cashbook-shift-label">Status: Shift Terbuka (Admin Utama)</span>
             </div>
           </div>
 
           <div class="cb-top-actions">
             <button type="button" class="cb-btn-view-switch" id="tab-mode-history" onclick="toggleExpenseHistoryView()">
-              <i data-lucide="history" style="width:14px;height:14px;"></i>
+              <i data-lucide="history" style="width:15px;height:15px;"></i>
               <span id="label-switch-history">Riwayat Bulanan</span>
               <span class="mode-tab-badge" id="tab-badge-reimb" style="display:none;">0</span>
             </button>
             <button type="button" class="cb-btn-print-draft" id="btn-print-cashbook-top" onclick="openCashbookDraftModal()">
-              <i data-lucide="file-text" style="width:15px;height:15px;"></i> Draft &amp; Ekspor Laci
-            </button>
-            <button type="button" class="cb-btn-close-shift" onclick="saveCurrentCashbook(true)">
-              <i data-lucide="check-circle-2" style="width:15px;height:15px;"></i> Tutup Shift
+              <i data-lucide="file-text" style="width:15px;height:15px;"></i> Pratinjau &amp; Ekspor Laporan
             </button>
           </div>
         </header>
@@ -648,11 +645,11 @@
                   <div class="cb-header-title-wrap">
                     <span class="cb-letter-badge badge-a">A</span>
                     <div>
-                      <h3 class="cb-panel-title">Aliran Kas & Belanja Harian</h3>
-                      <p class="cb-panel-sub">Input pengeluaran laci & modal kerja kasir real-time</p>
+                      <h3 class="cb-panel-title">Aliran Kas &amp; Belanja Harian</h3>
+                      <p class="cb-panel-sub">Catat modal awal pagi dan pengeluaran operasional dari laci</p>
                     </div>
                   </div>
-                  <span class="cb-pill-tag">Shift Pagi Aktif</span>
+                  <span class="cb-step-tag">Tahap 1 • Operasional</span>
                 </div>
 
                 <div class="cb-panel-body">
@@ -665,7 +662,7 @@
                       <div class="cb-modal-info">
                         <div class="cb-modal-label-row">
                           <span class="cb-modal-label">MODAL AWAL LACI (PAGI)</span>
-                          <span class="cb-verified-tag"><i data-lucide="check" style="width:11px;height:11px;"></i> Terverifikasi</span>
+                          <span class="cb-verified-tag" id="cashbook-verified-tag"><i data-lucide="check" style="width:12px;height:12px;"></i> Terverifikasi</span>
                         </div>
                         <div class="cb-modal-value-row">
                           <strong class="cb-modal-amount font-numeric" id="cashbook-preview-modal">Rp 0</strong>
@@ -673,28 +670,28 @@
                         </div>
                       </div>
                       <button type="button" class="cb-btn-koreksi" id="btn-toggle-modal-edit" onclick="toggleModalAwalEdit()">
-                        Koreksi
+                        Ubah Modal
                       </button>
                     </div>
 
-                    <!-- Drawer Koreksi Modal Awal (Bisa dibuka lewat tombol Koreksi) -->
+                    <!-- Drawer Koreksi Modal Awal (Hanya muncul saat tombol Ubah Modal diklik) -->
                     <div class="cb-modal-edit-drawer" id="cashbook-modal-edit-drawer" style="display:none;">
                       <div class="cb-edit-drawer-row">
                         <div class="cashbook-currency-input" style="flex:1;">
                           <span class="currency-prefix">Rp</span>
-                          <input type="number" id="cashbook-input-modal" placeholder="Contoh: 100000" min="0" step="any" aria-label="Nominal Modal Awal Laci">
+                          <input type="text" inputmode="numeric" id="cashbook-input-modal" placeholder="Contoh: 100.000" aria-label="Nominal Modal Awal Laci">
                         </div>
                         <button type="button" class="btn-link-reset" id="btn-reset-modal-origin" onclick="resetCashbookModalToCarryOver()" style="display:none;">
                           Pakai Sisa Kemarin
                         </button>
-                        <button type="button" class="cb-btn-done-mini" onclick="toggleModalAwalEdit(false)">Selesai</button>
+                        <button type="button" class="cb-btn-done-mini" onclick="toggleModalAwalEdit(false)">Simpan</button>
                       </div>
                       <div class="cashbook-quick-Modal-chips">
                         <span class="quick-chip-label">Isi cepat:</span>
-                        <button type="button" class="btn-quick-chip" onclick="setQuickModalAwal(50000)">Rp 50rb</button>
-                        <button type="button" class="btn-quick-chip" onclick="setQuickModalAwal(80000)">Rp 80rb</button>
-                        <button type="button" class="btn-quick-chip" onclick="setQuickModalAwal(100000)">Rp 100rb</button>
-                        <button type="button" class="btn-quick-chip" onclick="setQuickModalAwal(150000)">Rp 150rb</button>
+                        <button type="button" class="btn-quick-chip" onclick="setQuickModalAwal(50000)">Rp 50.000</button>
+                        <button type="button" class="btn-quick-chip" onclick="setQuickModalAwal(80000)">Rp 80.000</button>
+                        <button type="button" class="btn-quick-chip" onclick="setQuickModalAwal(100000)">Rp 100.000</button>
+                        <button type="button" class="btn-quick-chip" onclick="setQuickModalAwal(150000)">Rp 150.000</button>
                       </div>
                     </div>
                   </div>
@@ -709,23 +706,23 @@
                       <span class="cb-form-head-hint" id="cb-fund-hint-text">Langsung potong saldo kasir</span>
                     </div>
 
-                    <!-- Pilih Divisi (3 Tombol Visual + Hidden Select Sinkron) -->
+                    <!-- Pilih Divisi (Segmented Buttons) -->
                     <div class="cb-form-field">
                       <label class="cb-field-label">Pilih Divisi:</label>
                       <select id="cashbook-quick-cat" style="display:none;" aria-label="Kategori Belanja">
-                        <option value="KAFE" selected>Kafe (F&B)</option>
-                        <option value="CUCI">Dapur & Makanan</option>
+                        <option value="KAFE" selected>Kafe (F&amp;B)</option>
+                        <option value="CUCI">Dapur &amp; Makanan</option>
                         <option value="UMUM">Operasional</option>
                       </select>
                       <div class="cb-divisi-grid" role="radiogroup" aria-label="Pilih Divisi">
-                        <button type="button" class="cb-divisi-btn active" data-divisi="KAFE" onclick="selectCashbookDivisi('KAFE')">
-                          <i data-lucide="coffee" style="width:14px;height:14px;"></i> Kafe (F&B)
+                        <button type="button" class="cb-divisi-btn active" data-divisi="KAFE" aria-pressed="true" onclick="selectCashbookDivisi('KAFE')">
+                          <i data-lucide="coffee" style="width:15px;height:15px;"></i> Kafe (F&amp;B)
                         </button>
-                        <button type="button" class="cb-divisi-btn" data-divisi="CUCI" onclick="selectCashbookDivisi('CUCI')">
-                          <i data-lucide="utensils" style="width:14px;height:14px;"></i> Dapur / Resto
+                        <button type="button" class="cb-divisi-btn" data-divisi="CUCI" aria-pressed="false" onclick="selectCashbookDivisi('CUCI')">
+                          <i data-lucide="utensils" style="width:15px;height:15px;"></i> Dapur / Resto
                         </button>
-                        <button type="button" class="cb-divisi-btn" data-divisi="UMUM" onclick="selectCashbookDivisi('UMUM')">
-                          <i data-lucide="building-2" style="width:14px;height:14px;"></i> Operasional
+                        <button type="button" class="cb-divisi-btn" data-divisi="UMUM" aria-pressed="false" onclick="selectCashbookDivisi('UMUM')">
+                          <i data-lucide="building-2" style="width:15px;height:15px;"></i> Operasional
                         </button>
                       </div>
                     </div>
@@ -740,25 +737,25 @@
                         <label class="cb-field-label" for="cashbook-quick-amount">Nominal (Rp)</label>
                         <div class="cb-input-rp-wrap">
                           <span>Rp</span>
-                          <input type="number" id="cashbook-quick-amount" placeholder="0" min="0" step="any" aria-label="Nominal belanja">
+                          <input type="text" inputmode="numeric" id="cashbook-quick-amount" placeholder="0" aria-label="Nominal belanja">
                         </div>
                       </div>
                     </div>
 
-                    <!-- Sumber Pembayaran -->
+                    <!-- Sumber Pembayaran (Diseragamkan menjadi Segmented Button seperti Pilih Divisi) -->
                     <div class="cb-form-field">
                       <label class="cb-field-label">Sumber Pembayaran:</label>
-                      <div class="cb-source-grid">
-                        <label class="cb-source-option active" id="cb-source-opt-kasir" onclick="selectCashbookFundSource('KASIR')">
-                          <input type="radio" name="cb-quick-fund" value="KASIR" checked>
-                          <span class="cb-radio-circle"></span>
+                      <div class="cb-source-grid" role="radiogroup" aria-label="Sumber Pembayaran">
+                        <button type="button" class="cb-divisi-btn cb-source-option active" id="cb-source-opt-kasir" aria-pressed="true" onclick="selectCashbookFundSource('KASIR')">
+                          <input type="radio" name="cb-quick-fund" value="KASIR" checked style="display:none;">
+                          <i data-lucide="wallet" style="width:15px;height:15px;"></i>
                           <span>Uang Kas Laci</span>
-                        </label>
-                        <label class="cb-source-option" id="cb-source-opt-karyawan" onclick="selectCashbookFundSource('KARYAWAN')">
-                          <input type="radio" name="cb-quick-fund" value="KARYAWAN">
-                          <span class="cb-radio-circle"></span>
+                        </button>
+                        <button type="button" class="cb-divisi-btn cb-source-option" id="cb-source-opt-karyawan" aria-pressed="false" onclick="selectCashbookFundSource('KARYAWAN')">
+                          <input type="radio" name="cb-quick-fund" value="KARYAWAN" style="display:none;">
+                          <i data-lucide="user-check" style="width:15px;height:15px;"></i>
                           <span>Talangan Karyawan</span>
-                        </label>
+                        </button>
                       </div>
                     </div>
 
@@ -797,7 +794,7 @@
                   </div>
                   <div class="cb-footer-sisa-bar" id="cashbook-sisa-box">
                     <div class="cb-sisa-left">
-                      <span class="cb-sisa-title">Sisa Modal Pagi (Modal - Belanja):</span>
+                      <span class="cb-sisa-title">Sisa Modal Pagi (Modal − Belanja):</span>
                       <span class="cashbook-sisa-badge" id="cashbook-sisa-badge">MODAL PAS</span>
                     </div>
                     <strong class="cb-sisa-amount font-numeric" id="cashbook-val-sisa">Rp 0</strong>
@@ -814,113 +811,33 @@
                   <div class="cb-header-title-wrap">
                     <span class="cb-letter-badge badge-b">B</span>
                     <div>
-                      <h3 class="cb-panel-title">Rekonsiliasi & Hitung Fisik Laci</h3>
-                      <p class="cb-panel-sub">Cocokkan saldo catatan sistem dengan uang cash fisik</p>
+                      <h3 class="cb-panel-title">Rekonsiliasi &amp; Hitung Fisik Laci</h3>
+                      <p class="cb-panel-sub">Hitung uang fisik terlebih dahulu, lalu cocokkan dengan saldo sistem</p>
                     </div>
                   </div>
-                  <div style="display:flex; align-items:center; gap:6px;">
-                    <button type="button" class="cb-btn-koreksi-dark" onclick="toggleOmsetManualEdit()">
-                      Koreksi Omset
+                  <div style="display:flex; align-items:center; gap:8px;">
+                    <button type="button" class="cb-btn-koreksi-dark" id="btn-toggle-omset-edit" onclick="toggleOmsetManualEdit()">
+                      Input Omset Manual
                     </button>
-                    <span class="cb-pill-dark">Shift Malam / Tutup</span>
                   </div>
                 </div>
 
                 <div class="cb-panel-body">
-                  <!-- KOTAK 1: RINGKASAN SALDO SISTEM -->
-                  <div class="cb-system-ledger-card">
-                    <div class="cb-ledger-row">
-                      <span class="cb-ledger-label"><strong class="cb-sign-plus">[+]</strong> Modal Pagi di Laci</span>
-                      <strong class="cb-ledger-val font-numeric" id="cashbook-summary-modal-awal">Rp 0</strong>
-                    </div>
-
-                    <div class="cb-ledger-row">
-                      <span class="cb-ledger-label">
-                        <strong class="cb-sign-plus">[+]</strong> Omset Tunai Masuk Laci
-                        <small id="cashbook-pendapatan-meta">(0 transaksi)</small>
-                      </span>
-                      <strong class="cb-ledger-val font-numeric cb-text-success" id="cashbook-val-omset-tunai">Rp 0</strong>
-                    </div>
-
-                    <div class="cb-ledger-row">
-                      <span class="cb-ledger-label"><strong class="cb-sign-minus">[-]</strong> Belanja dari Laci Hari Ini</span>
-                      <strong class="cb-ledger-val font-numeric cb-text-danger" id="cashbook-ledger-belanja">(Rp 0)</strong>
-                    </div>
-
-                    <!-- Baris Jembatan Rumus Buku Tulis (Total Pendapatan & Sisa Modal) -->
-                    <div class="cb-qris-info-bar">
-                      <div class="cb-qris-line">
-                        <span class="cb-dot-info"></span>
-                        <span>QRIS & Transfer Bank (Non-Tunai):</span>
-                        <strong class="font-numeric" id="cashbook-readout-online">Rp 0 (Langsung ke Bank)</strong>
-                      </div>
-                      <div class="cb-notebook-bridge-line">
-                        <span>Ringkasan Buku Kas: Total Pendapatan <strong id="cashbook-readout-pendapatan" class="font-numeric">Rp 0</strong></span>
-                        <span>•</span>
-                        <span>Sisa Modal <strong id="cashbook-formula-sisa" class="font-numeric">Rp 0</strong></span>
-                        <span id="cashbook-formula-sisa-desc" style="display:none;"></span>
-                      </div>
-                    </div>
-
-                    <!-- Drawer Koreksi Manual Omset / Online (Jika Kasir Ingin Ketik Manual seperti Buku Tulis) -->
-                    <div class="cb-omset-edit-drawer" id="cashbook-omset-edit-drawer" style="display:none;">
-                      <div class="cb-omset-edit-head">
-                        <span>Koreksi Manual Penjualan (Jika Tidak Lewat Kasir POS)</span>
-                        <div style="display:flex; gap:6px;">
-                          <button type="button" class="btn-link-reset" id="btn-reset-pos-omset" onclick="resetCashbookOmsetToPos()" style="display:none;">
-                            Reset ke POS
-                          </button>
-                          <button type="button" class="cb-btn-done-mini" onclick="toggleOmsetManualEdit(false)">Selesai</button>
-                        </div>
-                      </div>
-                      <div class="cb-desc-nominal-grid">
-                        <div class="cb-form-field">
-                          <label class="cb-field-label" for="cashbook-input-pendapatan">
-                            Total Pendapatan (Tunai + Online) <span id="cashbook-badge-pendapatan" class="source-mini-badge">POS</span>
-                          </label>
-                          <div class="cb-input-rp-wrap">
-                            <span>Rp</span>
-                            <input type="number" id="cashbook-input-pendapatan" placeholder="0" min="0" step="any">
-                          </div>
-                        </div>
-                        <div class="cb-form-field">
-                          <label class="cb-field-label" for="cashbook-input-online">
-                            QRIS & Transfer (Non-Tunai) <span id="cashbook-badge-online" class="source-mini-badge">POS</span>
-                          </label>
-                          <div class="cb-input-rp-wrap">
-                            <span>Rp</span>
-                            <input type="number" id="cashbook-input-online" placeholder="0" min="0" step="any">
-                          </div>
-                          <small id="cashbook-online-meta" style="display:none;"></small>
-                        </div>
-                      </div>
-                    </div>
-
-                    <!-- Target Uang Fisik Wajib Ada di Laci -->
-                    <div class="cb-target-tunai-bar">
-                      <div>
-                        <strong class="cb-target-title">Uang Fisik Wajib Ada di Laci:</strong>
-                        <span class="cb-target-sub" id="cashbook-equation-preview">Target hitungan fisik kasir</span>
-                      </div>
-                      <div class="cb-target-amount font-numeric" id="cashbook-val-tunai">Rp 0</div>
-                    </div>
-                  </div>
-
-                  <!-- KOTAK 2: DENOMINASI UANG FISIK DI LACI -->
+                  <!-- KOTAK 1: DENOMINASI UANG FISIK DI LACI (Dihitung lebih dulu untuk cegah bias / Blind Count) -->
                   <div class="cb-denom-card">
                     <div class="cb-denom-header">
                       <div>
                         <div class="cb-denom-title-row">
-                          <i data-lucide="banknote" style="width:15px;height:15px;color:var(--primary);"></i>
-                          <strong>DENOMINASI UANG FISIK DI LACI</strong>
+                          <span class="cb-step-tag">1</span>
+                          <strong>HITUNG PECAHAN UANG FISIK DI LACI</strong>
                         </div>
-                        <p class="cb-denom-sub">Hitung lembar & koin riil saat tutup kasir</p>
+                        <p class="cb-denom-sub">Masukkan jumlah lembar &amp; koin riil yang ada di laci saat ini</p>
                       </div>
                       <div class="cb-denom-actions">
-                        <button type="button" class="cb-btn-denom-auto" onclick="autoMatchCashbookDenominations()" title="Isi otomatis pecahan sesuai target">
-                          Sesuaikan Target
+                        <span class="cb-denom-count-badge" id="cashbook-denom-active-count">0 jenis pecahan terisi</span>
+                        <button type="button" class="cb-btn-denom-reset" id="btn-reset-denom" onclick="resetCashbookDenominations()" title="Kosongkan hitungan pecahan kembali ke 0">
+                          Reset (0)
                         </button>
-                        <span class="cb-denom-count-badge" id="cashbook-denom-active-count">6 Pecahan</span>
                       </div>
                     </div>
 
@@ -930,21 +847,146 @@
 
                     <div class="cb-denom-footer">
                       <div>
-                        <span class="cb-denom-total-label">Total Fisik Dihitung:</span>
+                        <span class="cb-denom-total-label">Total Uang Fisik Dihitung:</span>
                         <strong class="cb-denom-total-val font-numeric" id="cashbook-denom-total">Rp 0</strong>
                       </div>
-                      <div class="cb-denom-diff-pill" id="cashbook-denom-diff">
-                        <i data-lucide="check" style="width:13px;height:13px;"></i>
-                        <span>Selisih Rp 0 (Tepat Cocok)</span>
+                      <div>
+                        <div class="cb-denom-diff-pill" id="cashbook-denom-diff" style="display:none;">
+                          <i data-lucide="check" style="width:14px;height:14px;"></i>
+                          <span>Selisih Rp 0 (Tepat Cocok)</span>
+                        </div>
+                      </div>
+                    </div>
+
+                    <!-- Tombol Aksi Cocokkan (Tampil saat Mode Hitung Buta aktif) -->
+                    <button type="button" class="cb-btn-verify-count" id="btn-verify-blind-count" onclick="submitBlindCount()">
+                      <i data-lucide="eye" style="width:16px;height:16px;"></i> Cocokkan dengan Saldo Sistem
+                    </button>
+
+                    <!-- Kotak Alasan Selisih Wajib (Muncul otomatis jika ada selisih setelah dicocokkan) -->
+                    <div class="cb-discrepancy-box" id="cashbook-discrepancy-box" style="display:none;">
+                      <div class="cb-discrepancy-head">
+                        <i data-lucide="alert-triangle" style="width:16px;height:16px;flex-shrink:0;"></i>
+                        <span id="cashbook-discrepancy-title">Terdapat selisih antara uang fisik dan catatan sistem. Wajib isi alasan sebelum tutup shift.</span>
+                      </div>
+                      <div class="cb-form-field">
+                        <label class="cb-field-label" for="cashbook-input-diff-reason">Alasan / Kronologi Selisih Kas <span style="color:var(--danger);">*</span></label>
+                        <input type="text" id="cashbook-input-diff-reason" class="cb-input-text" placeholder="Cth: Kurang kembalian 2rb, uang receh terselip, lupa catat beli es batu...">
                       </div>
                     </div>
                   </div>
 
-                  <!-- KOTAK 3: PEMBAGIAN AKHIR LACI (SETOR VS TINGGAL DI LACI) -->
+                  <!-- KOTAK 2: RINGKASAN SALDO SISTEM (Tertutup saat Mode Hitung Buta belum disubmit) -->
+                  <div class="cb-system-ledger-card">
+                    <div class="cb-ledger-card-head">
+                      <div style="display:flex; align-items:center; gap:6px;">
+                        <span class="cb-step-tag">2</span>
+                        <strong>REKONSILIASI SALDO SISTEM</strong>
+                      </div>
+                      <button type="button" class="cb-btn-blind-toggle" id="btn-toggle-blind-mode" onclick="toggleBlindCountMode()">
+                        <i data-lucide="eye" style="width:13px;height:13px;"></i>
+                        <span id="cashbook-toggle-blind-text">Lihat Target Sistem</span>
+                      </button>
+                    </div>
+
+                    <!-- Banner Mode Hitung Buta -->
+                    <div class="cb-blind-banner" id="cashbook-blind-banner" style="display:none;">
+                      <div class="cb-blind-banner-text">
+                        <i data-lucide="eye-off" style="width:18px;height:18px;flex-shrink:0;color:var(--primary);"></i>
+                        <div>
+                          <strong>Mode Hitung Buta Aktif</strong>
+                          <p>Target saldo sistem disembunyikan agar hitungan uang fisik di atas tetap objektif. Klik <strong>Cocokkan dengan Saldo Sistem</strong> setelah selesai menghitung laci.</p>
+                        </div>
+                      </div>
+                    </div>
+
+                    <!-- Rincian Saldo Sistem (Tampil setelah hitung fisik dicocokkan) -->
+                    <div id="cashbook-system-details-wrap">
+                      <div class="cb-ledger-row">
+                        <span class="cb-ledger-label"><strong class="cb-sign-plus">[+]</strong> Modal Pagi di Laci</span>
+                        <strong class="cb-ledger-val font-numeric" id="cashbook-summary-modal-awal">Rp 0</strong>
+                      </div>
+
+                      <div class="cb-ledger-row">
+                        <span class="cb-ledger-label">
+                          <strong class="cb-sign-plus">[+]</strong> Omset Tunai Masuk Laci
+                          <small id="cashbook-pendapatan-meta">(0 transaksi POS)</small>
+                        </span>
+                        <strong class="cb-ledger-val font-numeric cb-text-success" id="cashbook-val-omset-tunai">Rp 0</strong>
+                      </div>
+
+                      <div class="cb-ledger-row">
+                        <span class="cb-ledger-label"><strong class="cb-sign-minus">[-]</strong> Belanja dari Laci Hari Ini</span>
+                        <strong class="cb-ledger-val font-numeric cb-text-danger" id="cashbook-ledger-belanja">(Rp 0)</strong>
+                      </div>
+
+                      <!-- Info Non-Tunai (QRIS & Transfer) -->
+                      <div class="cb-qris-info-bar">
+                        <div class="cb-qris-line">
+                          <span class="cb-dot-info"></span>
+                          <span>QRIS &amp; Transfer Bank (Non-Tunai, langsung ke rekening):</span>
+                          <strong class="font-numeric" id="cashbook-readout-online">Rp 0</strong>
+                        </div>
+                        <div class="cb-notebook-bridge-line">
+                          <span>Total Penjualan POS: <strong id="cashbook-readout-pendapatan" class="font-numeric">Rp 0</strong></span>
+                          <span id="cashbook-formula-sisa" style="display:none;"></span>
+                          <span id="cashbook-formula-sisa-desc" style="display:none;"></span>
+                        </div>
+                      </div>
+
+                      <!-- Drawer Koreksi Manual Omset / Online -->
+                      <div class="cb-omset-edit-drawer" id="cashbook-omset-edit-drawer" style="display:none;">
+                        <div class="cb-omset-edit-head">
+                          <span>Input Manual Penjualan (Jika Tidak Tercatat di POS)</span>
+                          <div style="display:flex; gap:6px;">
+                            <button type="button" class="btn-link-reset" id="btn-reset-pos-omset" onclick="resetCashbookOmsetToPos()" style="display:none;">
+                              Reset ke Data POS
+                            </button>
+                            <button type="button" class="cb-btn-done-mini" onclick="toggleOmsetManualEdit(false)">Simpan</button>
+                          </div>
+                        </div>
+                        <div class="cb-desc-nominal-grid">
+                          <div class="cb-form-field">
+                            <label class="cb-field-label" for="cashbook-input-pendapatan">
+                              Total Penjualan (Tunai + Non-Tunai) <span id="cashbook-badge-pendapatan" class="source-mini-badge">POS</span>
+                            </label>
+                            <div class="cb-input-rp-wrap">
+                              <span>Rp</span>
+                              <input type="text" inputmode="numeric" id="cashbook-input-pendapatan" placeholder="0">
+                            </div>
+                          </div>
+                          <div class="cb-form-field">
+                            <label class="cb-field-label" for="cashbook-input-online">
+                              QRIS &amp; Transfer (Non-Tunai) <span id="cashbook-badge-online" class="source-mini-badge">POS</span>
+                            </label>
+                            <div class="cb-input-rp-wrap">
+                              <span>Rp</span>
+                              <input type="text" inputmode="numeric" id="cashbook-input-online" placeholder="0">
+                            </div>
+                            <small id="cashbook-online-meta" style="display:none;"></small>
+                          </div>
+                        </div>
+                      </div>
+
+                      <!-- Target Uang Fisik Wajib Ada di Laci -->
+                      <div class="cb-target-tunai-bar" style="margin-top:10px;">
+                        <div>
+                          <strong class="cb-target-title">Target Uang Tunai Wajib Ada di Laci:</strong>
+                          <span class="cb-target-sub" id="cashbook-equation-preview">Modal Pagi + Omset Tunai − Belanja Laci</span>
+                        </div>
+                        <div class="cb-target-amount font-numeric" id="cashbook-val-tunai">Rp 0</div>
+                      </div>
+                    </div>
+                  </div>
+
+                  <!-- KOTAK 3: PEMBAGIAN AKHIR LACI (SETOR VS MODAL BESOK) -->
                   <div class="cb-final-split-card">
                     <div class="cb-split-head">
-                      <strong>PEMBAGIAN AKHIR LACI</strong>
-                      <span>Alokasi Kasir</span>
+                      <div style="display:flex; align-items:center; gap:6px;">
+                        <span class="cb-step-tag">3</span>
+                        <strong>PEMBAGIAN UANG LACI (SAAT TUTUP SHIFT)</strong>
+                      </div>
+                      <span>Pilih saran atau ketik nominal</span>
                     </div>
 
                     <!-- Tombol Saran Pembulatan Cepat -->
@@ -952,40 +994,43 @@
 
                     <div class="cb-split-inputs-grid">
                       <div class="cb-split-box">
-                        <div style="display:flex; justify-content:space-between; align-items:center;">
-                          <label for="cashbook-input-save">Setor ke Owner / Brankas</label>
-                          <strong class="font-numeric" id="cashbook-readout-save" style="font-size:11.5px; color:var(--primary);">Rp 0</strong>
-                        </div>
+                        <label for="cashbook-input-save">Setor ke Owner / Brankas</label>
                         <div class="cb-input-rp-wrap">
                           <span>Rp</span>
-                          <input type="number" id="cashbook-input-save" placeholder="0" min="0" step="any">
+                          <input type="text" inputmode="numeric" id="cashbook-input-save" placeholder="0">
                         </div>
-                        <small>Masuk amplop setor</small>
+                        <small>Uang dimasukkan ke amplop setoran</small>
                       </div>
 
                       <div class="cb-split-box">
-                        <div style="display:flex; justify-content:space-between; align-items:center;">
-                          <label for="cashbook-input-modal-esok">Tinggal di Laci (Esok)</label>
-                          <strong class="font-numeric" id="cashbook-readout-modal-esok" style="font-size:11.5px; color:var(--primary);">Rp 0</strong>
-                        </div>
+                        <label for="cashbook-input-modal-esok">Modal Tinggal di Laci (Besok)</label>
                         <div class="cb-input-rp-wrap">
                           <span>Rp</span>
-                          <input type="number" id="cashbook-input-modal-esok" placeholder="0" min="0" step="any">
+                          <input type="text" inputmode="numeric" id="cashbook-input-modal-esok" placeholder="0">
                         </div>
-                        <small>Modal receh pagi esok</small>
+                        <small>Uang kembalian untuk shift pagi besok</small>
                       </div>
                     </div>
 
-                    <div id="cashbook-allocation-alert" class="cashbook-alloc-feedback" role="status" aria-live="polite" style="margin-top:8px;">
-                      Ketik nominal <strong>Setor</strong> atau <strong>Tinggal di Laci</strong>, pasangan nilainya dihitung otomatis.
+                    <div id="cashbook-allocation-alert" class="cashbook-alloc-feedback" role="status" aria-live="polite" style="margin-top:6px;">
+                      Ketik nominal <strong>Setor</strong> atau <strong>Modal Besok</strong>, pasangan nilainya dihitung otomatis.
                     </div>
                   </div>
                 </div>
 
-                <!-- TOMBOL UTAMA KUNCI & SIMPAN TUTUP SHIFT -->
+                <!-- STICKY FOOTER KOLOM B: JEJAK AUDIT & TOMBOL TUNGGAL KUNCI SHIFT -->
                 <div class="cb-panel-right-footer">
-                  <button type="button" class="cb-btn-lock-shift" id="btn-save-cashbook" onclick="saveCurrentCashbook(true)">
-                    <i data-lucide="lock" style="width:16px;height:16px;"></i> Kunci & Simpan Tutup Shift
+                  <div class="cb-audit-trail-bar" id="cashbook-audit-trail" style="display:none;">
+                    <div class="cb-audit-info">
+                      <i data-lucide="shield-check" style="width:15px;height:15px;flex-shrink:0;"></i>
+                      <span id="cashbook-audit-text">Telah dikunci oleh Admin Utama</span>
+                    </div>
+                    <button type="button" class="cb-btn-unlock-shift" id="btn-unlock-cashbook" onclick="unlockCurrentCashbook()">
+                      Buka Kunci
+                    </button>
+                  </div>
+                  <button type="button" class="cb-btn-lock-shift" id="btn-save-cashbook" onclick="requestCloseShiftConfirmation()">
+                    <i data-lucide="lock" style="width:17px;height:17px;"></i> Kunci &amp; Simpan Tutup Shift
                   </button>
                 </div>
               </div>
@@ -1000,7 +1045,7 @@
         <div id="expense-view-history" style="display:none;">
           <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:12px; flex-wrap:wrap; gap:8px;">
             <button type="button" class="btn-outline" id="tab-mode-cashbook" onclick="switchExpenseMode('CASHBOOK')">
-              <i data-lucide="arrow-left" style="width:15px;height:15px;"></i> Kembali ke Buku Kas Laci Harian
+              <i data-lucide="arrow-left" style="width:15px;height:15px;"></i> Kembali ke Buku Kas &amp; Biaya
             </button>
             <button class="btn-primary-sm" type="button" id="btn-open-add-expense" onclick="openAddExpenseModal()">
               <i data-lucide="plus-circle" style="width:15px;height:15px;"></i> Catat Biaya / Talangan Manual
@@ -1829,6 +1874,35 @@
         </button>
         <button type="button" class="cb-btn-export pdf" onclick="exportCashbookPDF()">
           <i data-lucide="file-down" style="width:15px;height:15px;"></i> Unduh PDF
+        </button>
+      </div>
+    </div>
+  </div>
+
+  <!-- Modal Konfirmasi Kunci & Tutup Shift Kas Laci -->
+  <div class="modal-overlay" id="modal-confirm-close-shift">
+    <div class="modal-card" role="dialog" aria-modal="true" aria-labelledby="cb-confirm-close-title" style="max-width: 480px;">
+      <div style="display:flex; justify-content:space-between; align-items:flex-start; gap:10px; margin-bottom:14px;">
+        <div style="display:flex; align-items:center; gap:10px;">
+          <div style="width:40px; height:40px; border-radius:var(--radius-sm); background:var(--primary-light); color:var(--primary); display:flex; align-items:center; justify-content:center; flex-shrink:0;">
+            <i data-lucide="lock" style="width:20px;height:20px;"></i>
+          </div>
+          <div>
+            <h3 id="cb-confirm-close-title" style="margin-bottom:2px; font-size:16.5px;">Konfirmasi Kunci &amp; Tutup Shift</h3>
+            <p id="cb-confirm-close-sub" style="font-size:12.5px; color:var(--text-secondary); margin:0;">Pastikan uang fisik dan setoran sudah diperiksa</p>
+          </div>
+        </div>
+        <button type="button" class="btn-clear" aria-label="Batal" onclick="closeConfirmShiftModal()">
+          <i data-lucide="x" style="width:18px;height:18px;"></i>
+        </button>
+      </div>
+
+      <div id="cb-confirm-close-body" class="cb-confirm-summary-box"></div>
+
+      <div class="modal-actions" style="display:flex; justify-content:flex-end; gap:10px; margin-top:18px;">
+        <button type="button" class="btn-outline" onclick="closeConfirmShiftModal()" style="min-height:42px; padding:0 16px;">Periksa Kembali</button>
+        <button type="button" class="btn-primary-sm" id="btn-confirm-lock-shift" onclick="saveCurrentCashbook(true)" style="min-height:42px; padding:0 18px; font-size:13.5px; font-weight:700;">
+          <i data-lucide="check-circle-2" style="width:16px;height:16px;"></i> Ya, Kunci &amp; Simpan Shift
         </button>
       </div>
     </div>
