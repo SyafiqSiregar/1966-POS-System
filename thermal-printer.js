@@ -62,7 +62,8 @@ export function generateEscPosBytes(trx, paperWidth = 32) {
     const fmtSign = (n) => (n < 0 ? '-' : '') + Math.abs(n || 0).toLocaleString('id-ID');
 
     esc += CMD.ALIGN_CENTER;
-    esc += CMD.BOLD_ON + 'BUKU KAS LACI HARIAN\n' + CMD.BOLD_OFF;
+    const shiftTitle = (cb.shiftLabel || trx.shiftLabel || 'HARIAN').toUpperCase();
+    esc += CMD.BOLD_ON + `BUKU KAS - ${shiftTitle}\n` + CMD.BOLD_OFF;
     esc += formatDivider('-', paperWidth);
 
     esc += CMD.ALIGN_LEFT;
@@ -119,14 +120,18 @@ export function generateEscPosBytes(trx, paperWidth = 32) {
 
     if (cb.denominations) {
       const denomKeys = [100000, 50000, 20000, 10000, 5000, 2000, 1000].filter(d => (cb.denominations[d] || 0) > 0);
-      if (denomKeys.length > 0) {
+      const hasKoin = (Number(cb.koinAmount) || 0) > 0;
+      if (denomKeys.length > 0 || hasKoin) {
         esc += formatDivider('-', paperWidth);
         esc += 'PECAHAN FISIK LACI:\n';
         denomKeys.forEach(d => {
           const q = cb.denominations[d];
-          const lbl = (d === 2000 || d === 1000) ? '2rb/1rb' : (d / 1000) + 'rb';
+          const lbl = (d / 1000) + 'rb';
           esc += formatTwoColumns(`  ${lbl} x ${q}`, (d * q).toLocaleString('id-ID'), paperWidth);
         });
+        if (hasKoin) {
+          esc += formatTwoColumns('  Koin / Receh', Number(cb.koinAmount).toLocaleString('id-ID'), paperWidth);
+        }
       }
     }
 

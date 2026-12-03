@@ -7,9 +7,8 @@
   <link rel="icon" type="image/png" href="./1966-logo-badge.png" />
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-  <link href="https://fonts.googleapis.com/css2?family=DM+Sans:ital,opsz,wght@0,9..40,400;0,9..40,500;0,9..40,600;0,9..40,700;1,9..40,400&display=swap" rel="stylesheet">
+  <link href="https://fonts.googleapis.com/css2?family=DM+Sans:ital,opsz,wght@0,9..40,400;0,9..40,500;0,9..40,600;0,9..40,700;1,9..40,400&display=swap" rel="stylesheet" media="print" onload="this.media='all'">
   <link rel="stylesheet" href="./style.css" />
-  <script src="https://unpkg.com/lucide@latest"></script>
 </head>
 <body>
 
@@ -82,7 +81,7 @@
         
         <nav class="sidebar-nav">
           <div class="nav-label desktop-only">Operasional</div>
-          <button class="nav-item admin-only active" data-target="dashboard">
+          <button class="nav-item active" data-target="dashboard">
             <i data-lucide="layout-dashboard"></i> Dashboard
           </button>
           <button class="nav-item" data-target="pos">
@@ -137,7 +136,7 @@
     <!-- MAIN CONTENT -->
     <main class="main-area">
       <!-- 1. DASHBOARD -->
-      <section id="dashboard" class="page-view admin-only active">
+      <section id="dashboard" class="page-view active">
         <header class="dash-main-header">
           <div class="dash-header-left">
             <h2 class="page-title">Ringkasan Hari Ini</h2>
@@ -326,7 +325,7 @@
                   <p class="dash-card-subtitle">Produk yang paling banyak dibeli hari ini</p>
                 </div>
               </div>
-              <button class="dash-link-action" id="btn-see-all-products" data-target="reports">
+              <button class="dash-link-action admin-only" id="btn-see-all-products" data-target="reports">
                 Lihat Semua <i data-lucide="arrow-right"></i>
               </button>
             </div>
@@ -557,16 +556,22 @@
         </div>
 
         <!-- Segmented Filter Tabs for History -->
-        <div class="service-filter-tabs" style="margin-bottom: 14px;">
-          <button class="service-tab-btn active" data-service="ALL" id="tab-hist-all">
-            <i data-lucide="layers" style="width:15px;height:15px;"></i> Semua Pesanan
-          </button>
-          <button class="service-tab-btn" data-service="KAFE" id="tab-hist-kafe">
-            <i data-lucide="coffee" style="width:15px;height:15px;"></i> Minuman / Kopi
-          </button>
-          <button class="service-tab-btn" data-service="CUCI" id="tab-hist-cuci">
-            <i data-lucide="utensils" style="width:15px;height:15px;"></i> Makanan / Snack
-          </button>
+        <div class="hist-filter-toolbar" style="margin-bottom: 14px;">
+          <div class="service-filter-tabs">
+            <button class="service-tab-btn active" data-service="ALL" id="tab-hist-all">
+              <i data-lucide="layers" style="width:15px;height:15px;"></i> Semua Pesanan
+            </button>
+            <button class="service-tab-btn" data-service="KAFE" id="tab-hist-kafe">
+              <i data-lucide="coffee" style="width:15px;height:15px;"></i> Minuman / Kopi
+            </button>
+            <button class="service-tab-btn" data-service="CUCI" id="tab-hist-cuci">
+              <i data-lucide="utensils" style="width:15px;height:15px;"></i> Makanan / Snack
+            </button>
+          </div>
+          <div class="hist-period-group" role="group" aria-label="Rentang Waktu Riwayat">
+            <button type="button" class="hist-period-btn active" id="btn-hist-period-30d" onclick="setHistoryPeriod('30D')">30 Hari Terakhir</button>
+            <button type="button" class="hist-period-btn" id="btn-hist-period-all" onclick="setHistoryPeriod('ALL')">Semua Waktu</button>
+          </div>
         </div>
 
         <div class="panel">
@@ -587,46 +592,79 @@
               </tbody>
             </table>
           </div>
+          <div id="history-load-more-wrap" class="cb-load-more-wrap" style="display:none;"></div>
         </div>
       </section>
 
       <!-- 5. PENGELUARAN & BIAYA OPERASIONAL -->
       <section id="expense" class="page-view">
-        <!-- HEADER UTAMA BUKU KAS & BIAYA -->
+        <!-- HEADER UTAMA BUKU KAS & BIAYA (2-Tier Toolbar) -->
         <header class="cb-top-header">
-          <div class="cb-top-left">
-            <div class="cb-top-date-line">
-              <button type="button" class="cb-date-arrow" onclick="shiftCashbookDate(-1)" title="Tanggal Sebelumnya" aria-label="Tanggal Sebelumnya">
-                <i data-lucide="chevron-left" style="width:16px;height:16px;"></i>
+          <!-- Baris 1: Identitas Halaman, Status Shift & Aksi Sekunder -->
+          <div class="cb-header-top-row">
+            <div class="cb-brand-title-group">
+              <div class="cb-header-icon-tile" aria-hidden="true">
+                <i data-lucide="wallet" style="width:19px;height:19px;"></i>
+              </div>
+              <div class="cb-title-stack">
+                <div class="cb-top-title-row">
+                  <h2 class="cb-top-title" id="cb-top-title">Buku Kas &amp; Biaya</h2>
+                  <div class="cb-shift-status-pill" id="cashbook-status-pill">
+                    <span class="cb-shift-dot"></span>
+                    <span id="cashbook-shift-label">Shift 1 Terbuka</span>
+                  </div>
+                </div>
+                <span class="cb-top-branch" id="cb-top-branch">1966 Caffe • Cabang Utama</span>
+              </div>
+            </div>
+
+            <div class="cb-top-actions">
+              <button type="button" class="cb-btn-view-switch" id="tab-mode-history" onclick="toggleExpenseHistoryView()">
+                <i data-lucide="history" style="width:15px;height:15px;"></i>
+                <span id="label-switch-history">Riwayat &amp; Talangan</span>
+                <span class="mode-tab-badge" id="tab-badge-reimb" style="display:none;">0</span>
               </button>
-              <span class="cb-top-date-text" id="cashbook-date-friendly">SABTU, 17 OKTOBER 2026</span>
-              <button type="button" class="cb-date-arrow" onclick="shiftCashbookDate(1)" title="Tanggal Berikutnya" aria-label="Tanggal Berikutnya">
-                <i data-lucide="chevron-right" style="width:16px;height:16px;"></i>
+              <button type="button" class="cb-btn-print-draft" id="btn-print-cashbook-top" onclick="openCashbookDraftModal()">
+                <i data-lucide="file-text" style="width:15px;height:15px;"></i> Pratinjau &amp; Ekspor
               </button>
-              <input type="date" id="cashbook-active-date" class="cb-date-picker-mini" aria-label="Pilih Tanggal Buku Kas">
+            </div>
+          </div>
+
+          <!-- Baris 2: Shift Tabs (Kiri) & Unified Date Control (Kanan) -->
+          <div class="cb-header-toolbar-row" id="cb-header-toolbar-row">
+            <div class="cb-shift-switcher" role="tablist" aria-label="Pilih Shift Buku Kas">
+              <button type="button" role="tab" class="cb-shift-tab active" id="cb-shift-tab-1" aria-selected="true" onclick="switchCashbookShift('SHIFT_1')">
+                <span class="cb-tab-dot" id="cb-shift-dot-1"></span>
+                <span>Shift 1</span>
+                <small>Pagi–Siang</small>
+              </button>
+              <button type="button" role="tab" class="cb-shift-tab" id="cb-shift-tab-2" aria-selected="false" onclick="switchCashbookShift('SHIFT_2')">
+                <span class="cb-tab-dot" id="cb-shift-dot-2"></span>
+                <span>Shift 2</span>
+                <small>Siang–Malam</small>
+              </button>
+              <button type="button" role="tab" class="cb-shift-tab" id="cb-shift-tab-summary" aria-selected="false" onclick="switchCashbookShift('SUMMARY')">
+                <i data-lucide="bar-chart-3" style="width:15px;height:15px;"></i>
+                <span>Rekap Hari</span>
+              </button>
+            </div>
+
+            <div class="cb-date-toolbar">
+              <div class="cb-date-group">
+                <button type="button" class="cb-date-arrow" onclick="shiftCashbookDate(-1)" title="Tanggal Sebelumnya" aria-label="Tanggal Sebelumnya">
+                  <i data-lucide="chevron-left" style="width:18px;height:18px;"></i>
+                </button>
+                <div class="cb-date-trigger" title="Klik untuk memilih tanggal lain">
+                  <i data-lucide="calendar" style="width:15px;height:15px;color:var(--primary);flex-shrink:0;"></i>
+                  <span class="cb-top-date-text" id="cashbook-date-friendly">SABTU, 17 OKTOBER 2026</span>
+                  <input type="date" id="cashbook-active-date" class="cb-date-picker-overlay" aria-label="Pilih Tanggal Buku Kas">
+                </div>
+                <button type="button" class="cb-date-arrow" onclick="shiftCashbookDate(1)" title="Tanggal Berikutnya" aria-label="Tanggal Berikutnya">
+                  <i data-lucide="chevron-right" style="width:18px;height:18px;"></i>
+                </button>
+              </div>
               <button type="button" class="cb-btn-today-mini" id="btn-cashbook-today" onclick="setCashbookToday()">Hari Ini</button>
-              <span class="cb-top-dot">•</span>
-              <span class="cb-top-branch">1966 Caffe • Cabang Utama</span>
             </div>
-            <h2 class="cb-top-title">Buku Kas &amp; Biaya</h2>
-          </div>
-
-          <div class="cb-top-center">
-            <div class="cb-shift-status-pill" id="cashbook-status-pill">
-              <span class="cb-shift-dot"></span>
-              <span id="cashbook-shift-label">Status: Shift Terbuka (Admin Utama)</span>
-            </div>
-          </div>
-
-          <div class="cb-top-actions">
-            <button type="button" class="cb-btn-view-switch" id="tab-mode-history" onclick="toggleExpenseHistoryView()">
-              <i data-lucide="history" style="width:15px;height:15px;"></i>
-              <span id="label-switch-history">Riwayat Bulanan</span>
-              <span class="mode-tab-badge" id="tab-badge-reimb" style="display:none;">0</span>
-            </button>
-            <button type="button" class="cb-btn-print-draft" id="btn-print-cashbook-top" onclick="openCashbookDraftModal()">
-              <i data-lucide="file-text" style="width:15px;height:15px;"></i> Pratinjau &amp; Ekspor Laporan
-            </button>
           </div>
         </header>
 
@@ -634,26 +672,45 @@
         <!-- MODE 1: LEMBAR BUKU KAS & REKONSILIASI LACI (DEFAULT)     -->
         <!-- ========================================================= -->
         <div id="expense-view-cashbook">
+          <!-- Banner Prasyarat Shift 2 jika Shift 1 belum diserah-terimakan -->
+          <div id="cashbook-shift2-gate-banner" class="cb-gate-banner" role="alert" style="display:none;">
+            <div class="cb-gate-banner-left">
+              <i data-lucide="alert-circle" style="width:20px;height:20px;flex-shrink:0;"></i>
+              <div>
+                <strong id="cashbook-shift2-gate-title">Shift 1 (Pagi–Siang) belum diserah-terimakan</strong>
+                <p id="cashbook-shift2-gate-desc">Selesaikan hitung fisik &amp; serah terima Shift 1 dulu agar Modal Awal Shift 2 terisi otomatis dari uang fisik laci.</p>
+              </div>
+            </div>
+            <button type="button" class="cb-gate-banner-btn" onclick="switchCashbookShift('SHIFT_1')">
+              <i data-lucide="arrow-left" style="width:15px;height:15px;"></i> Buka Shift 1
+            </button>
+          </div>
+
+          <!-- Panel Tab Rekap Harian (Gabungan Shift 1 + Shift 2) -->
+          <div id="cashbook-daily-summary-panel" class="cb-daily-summary-panel" style="display:none;">
+            <!-- Dirender otomatis oleh JS -->
+          </div>
+
           <div class="cashbook-sheet" id="cashbook-sheet">
             <div class="cb-workspace-grid">
 
               <!-- =================================================== -->
-              <!-- KOLOM A (KIRI): ALIRAN KAS & BELANJA HARIAN         -->
+              <!-- KOLOM A (KIRI): ALIRAN KAS & BELANJA SHIFT AKTIF    -->
               <!-- =================================================== -->
               <div class="cb-panel cb-panel-left">
                 <div class="cb-panel-header cb-header-light">
                   <div class="cb-header-title-wrap">
                     <span class="cb-letter-badge badge-a">A</span>
                     <div>
-                      <h3 class="cb-panel-title">Aliran Kas &amp; Belanja Harian</h3>
-                      <p class="cb-panel-sub">Catat modal awal pagi dan pengeluaran operasional dari laci</p>
+                      <h3 class="cb-panel-title" id="cb-left-panel-title">Operasional &amp; Belanja Shift 1</h3>
+                      <p class="cb-panel-sub">Catat modal awal shift dan pengeluaran operasional dari laci</p>
                     </div>
                   </div>
-                  <span class="cb-step-tag">Tahap 1 • Operasional</span>
+                  <span class="cb-step-tag" id="cb-left-shift-tag">Shift 1 • Pagi–Siang</span>
                 </div>
 
                 <div class="cb-panel-body">
-                  <!-- KOTAK MODAL AWAL LACI (PAGI) -->
+                  <!-- KOTAK MODAL AWAL LACI -->
                   <div class="cb-modal-pagi-card">
                     <div class="cb-modal-pagi-main">
                       <div class="cb-modal-icon-box">
@@ -661,7 +718,7 @@
                       </div>
                       <div class="cb-modal-info">
                         <div class="cb-modal-label-row">
-                          <span class="cb-modal-label">MODAL AWAL LACI (PAGI)</span>
+                          <span class="cb-modal-label" id="cashbook-modal-card-label">MODAL AWAL SHIFT 1 (PAGI)</span>
                           <span class="cb-verified-tag" id="cashbook-verified-tag"><i data-lucide="check" style="width:12px;height:12px;"></i> Terverifikasi</span>
                         </div>
                         <div class="cb-modal-value-row">
@@ -674,7 +731,16 @@
                       </button>
                     </div>
 
-                    <!-- Drawer Koreksi Modal Awal (Hanya muncul saat tombol Ubah Modal diklik) -->
+                    <!-- Info Titipan Omset Tunai Shift 1 (Muncul di Shift 2 agar tidak tercampur dengan Sisa Modal) -->
+                    <div class="cb-titipan-s1-strip" id="cb-titipan-s1-banner" style="display:none;">
+                      <div class="cb-titipan-s1-left">
+                        <i data-lucide="shield-check" style="width:15px;height:15px;flex-shrink:0;"></i>
+                        <span>Titipan Omset Tunai Shift 1 di Laci <small>(aman di laci, digabung saat setor malam)</small></span>
+                      </div>
+                      <strong class="font-numeric" id="cb-titipan-s1-amount">Rp 0</strong>
+                    </div>
+
+                    <!-- Drawer Koreksi Modal Awal (Admin atau hari pertama tanpa estafet) -->
                     <div class="cb-modal-edit-drawer" id="cashbook-modal-edit-drawer" style="display:none;">
                       <div class="cb-edit-drawer-row">
                         <div class="cashbook-currency-input" style="flex:1;">
@@ -682,7 +748,7 @@
                           <input type="text" inputmode="numeric" id="cashbook-input-modal" placeholder="Contoh: 100.000" aria-label="Nominal Modal Awal Laci">
                         </div>
                         <button type="button" class="btn-link-reset" id="btn-reset-modal-origin" onclick="resetCashbookModalToCarryOver()" style="display:none;">
-                          Pakai Sisa Kemarin
+                          Pakai Estafet Otomatis
                         </button>
                         <button type="button" class="cb-btn-done-mini" onclick="toggleModalAwalEdit(false)">Simpan</button>
                       </div>
@@ -697,7 +763,7 @@
                   </div>
 
                   <!-- KOTAK CATAT PENGELUARAN BARU -->
-                  <form class="cb-new-expense-card" id="form-cashbook-quick-add" onsubmit="event.preventDefault(); handleQuickAddExpense();">
+                  <form class="cb-new-expense-card" id="form-cashbook-quick-add" onsubmit="event.preventDefault(); handleQuickAddExpense();" novalidate>
                     <div class="cb-form-card-head">
                       <div class="cb-form-head-left">
                         <span class="cb-dot-danger"></span>
@@ -731,18 +797,20 @@
                     <div class="cb-desc-nominal-grid">
                       <div class="cb-form-field">
                         <label class="cb-field-label" for="cashbook-quick-desc">Keterangan Barang / Keperluan</label>
-                        <input type="text" id="cashbook-quick-desc" class="cb-input-text" placeholder="Cth: Susu Fresh Milk, Galon Aqua, Es Batu..." aria-label="Nama item belanja">
+                        <input type="text" id="cashbook-quick-desc" class="cb-input-text" placeholder="Cth: Susu Fresh Milk, Galon Aqua, Es Batu..." aria-label="Nama item belanja" aria-describedby="err-quick-desc">
+                        <p id="err-quick-desc" class="cb-field-error" role="alert"></p>
                       </div>
                       <div class="cb-form-field">
                         <label class="cb-field-label" for="cashbook-quick-amount">Nominal (Rp)</label>
-                        <div class="cb-input-rp-wrap">
+                        <div class="cb-input-rp-wrap" id="wrap-quick-amount">
                           <span>Rp</span>
-                          <input type="text" inputmode="numeric" id="cashbook-quick-amount" placeholder="0" aria-label="Nominal belanja">
+                          <input type="text" inputmode="numeric" id="cashbook-quick-amount" placeholder="0" aria-label="Nominal belanja" aria-describedby="err-quick-amount">
                         </div>
+                        <p id="err-quick-amount" class="cb-field-error" role="alert"></p>
                       </div>
                     </div>
 
-                    <!-- Sumber Pembayaran (Diseragamkan menjadi Segmented Button seperti Pilih Divisi) -->
+                    <!-- Sumber Pembayaran -->
                     <div class="cb-form-field">
                       <label class="cb-field-label">Sumber Pembayaran:</label>
                       <div class="cb-source-grid" role="radiogroup" aria-label="Sumber Pembayaran">
@@ -762,7 +830,8 @@
                     <!-- Input Nama Karyawan (Muncul jika pilih Talangan Karyawan) -->
                     <div id="cb-quick-employee-wrap" class="cb-employee-inline-box" style="display:none;">
                       <label class="cb-field-label" for="cashbook-quick-employee">Nama Karyawan yang Menalangi *</label>
-                      <input type="text" id="cashbook-quick-employee" class="cb-input-text" placeholder="Cth: Budi, Siti, Rian...">
+                      <input type="text" id="cashbook-quick-employee" class="cb-input-text" placeholder="Cth: Budi, Siti, Rian..." aria-describedby="err-quick-employee">
+                      <p id="err-quick-employee" class="cb-field-error" role="alert"></p>
                     </div>
 
                     <button type="submit" class="cb-btn-submit-expense" id="btn-cashbook-quick-add">
@@ -770,15 +839,15 @@
                     </button>
                   </form>
 
-                  <!-- DAFTAR PENGELUARAN LACI HARI INI -->
+                  <!-- Daftar Talangan Belum Diganti (Dipisahkan dari hitungan Pengeluaran Kas Laci) -->
+                  <div id="cashbook-pending-reimb-notice" class="cashbook-reimb-notice" style="display:none;"></div>
+
+                  <!-- DAFTAR PENGELUARAN LACI SHIFT INI -->
                   <div class="cb-history-list-section">
                     <div class="cb-list-head">
-                      <strong>PENGELUARAN LACI HARI INI</strong>
+                      <strong id="cb-shopping-list-heading">PENGELUARAN LACI SHIFT 1</strong>
                       <span id="cashbook-shopping-count" class="cb-list-count">0 Transaksi</span>
                     </div>
-
-                    <!-- Info Talangan Belum Diganti (Jika Ada pada Tanggal Ini) -->
-                    <div id="cashbook-pending-reimb-notice" class="cashbook-reimb-notice" style="display:none;"></div>
 
                     <ul class="cb-expense-cards-list" id="cashbook-shopping-list">
                       <!-- Dirender otomatis oleh JS -->
@@ -786,7 +855,7 @@
                   </div>
                 </div>
 
-                <!-- FOOTER KOLOM A: TOTAL PENGELUARAN & SISA MODAL PAGI -->
+                <!-- FOOTER KOLOM A: TOTAL PENGELUARAN & SISA MODAL SHIFT -->
                 <div class="cb-panel-left-footer">
                   <div class="cb-footer-row-main">
                     <span>Total Pengeluaran Kas Laci:</span>
@@ -794,7 +863,7 @@
                   </div>
                   <div class="cb-footer-sisa-bar" id="cashbook-sisa-box">
                     <div class="cb-sisa-left">
-                      <span class="cb-sisa-title">Sisa Modal Pagi (Modal − Belanja):</span>
+                      <span class="cb-sisa-title">Sisa Modal Shift (Modal − Belanja):</span>
                       <span class="cashbook-sisa-badge" id="cashbook-sisa-badge">MODAL PAS</span>
                     </div>
                     <strong class="cb-sisa-amount font-numeric" id="cashbook-val-sisa">Rp 0</strong>
@@ -804,107 +873,149 @@
               </div>
 
               <!-- =================================================== -->
-              <!-- KOLOM B (KANAN): REKONSILIASI & HITUNG FISIK LACI   -->
+              <!-- KOLOM B (KANAN): HITUNG FISIK & REKONSILIASI SHIFT  -->
               <!-- =================================================== -->
               <div class="cb-panel cb-panel-right">
                 <div class="cb-panel-header cb-header-dark">
                   <div class="cb-header-title-wrap">
                     <span class="cb-letter-badge badge-b">B</span>
                     <div>
-                      <h3 class="cb-panel-title">Rekonsiliasi &amp; Hitung Fisik Laci</h3>
-                      <p class="cb-panel-sub">Hitung uang fisik terlebih dahulu, lalu cocokkan dengan saldo sistem</p>
+                      <h3 class="cb-panel-title" id="cb-right-panel-title">Hitung Fisik &amp; Serah Terima Shift 1</h3>
+                      <p class="cb-panel-sub" id="cb-right-panel-sub">Hitung uang fisik laci lalu cocokkan dengan saldo sistem (read-only)</p>
                     </div>
                   </div>
                   <div style="display:flex; align-items:center; gap:8px;">
-                    <button type="button" class="cb-btn-koreksi-dark" id="btn-toggle-omset-edit" onclick="toggleOmsetManualEdit()">
+                    <button type="button" class="cb-btn-koreksi-dark" id="btn-toggle-omset-edit" onclick="toggleOmsetManualEdit()" style="display:none;">
                       Input Omset Manual
                     </button>
                   </div>
                 </div>
 
                 <div class="cb-panel-body">
-                  <!-- KOTAK 1: DENOMINASI UANG FISIK DI LACI (Dihitung lebih dulu untuk cegah bias / Blind Count) -->
+                  <!-- KOTAK 1: TOTAL UANG FISIK DI LACI (Input Cepat + Kalkulator Pecahan Opsional) -->
                   <div class="cb-denom-card">
                     <div class="cb-denom-header">
                       <div>
                         <div class="cb-denom-title-row">
                           <span class="cb-step-tag">1</span>
-                          <strong>HITUNG PECAHAN UANG FISIK DI LACI</strong>
+                          <strong>TOTAL UANG FISIK DI LACI</strong>
                         </div>
-                        <p class="cb-denom-sub">Masukkan jumlah lembar &amp; koin riil yang ada di laci saat ini</p>
+                        <p class="cb-denom-sub">Hitung uang tunai di laci lalu ketik totalnya langsung</p>
                       </div>
-                      <div class="cb-denom-actions">
-                        <span class="cb-denom-count-badge" id="cashbook-denom-active-count">0 jenis pecahan terisi</span>
-                        <button type="button" class="cb-btn-denom-reset" id="btn-reset-denom" onclick="resetCashbookDenominations()" title="Kosongkan hitungan pecahan kembali ke 0">
-                          Reset (0)
+                      <button type="button" class="cb-btn-calc-toggle" id="btn-toggle-denom-drawer" aria-expanded="false" onclick="toggleDenomCalculator()">
+                        <i data-lucide="calculator" style="width:15px;height:15px;"></i>
+                        <span id="cb-calc-toggle-label">Kalkulator Pecahan</span>
+                      </button>
+                    </div>
+
+                    <!-- Input Total Langsung (Default Cepat — 3 Detik Selesai) -->
+                    <div class="cb-physical-hero-wrap" id="cb-physical-hero-wrap">
+                      <span class="cb-physical-prefix">Rp</span>
+                      <input type="text" inputmode="numeric" id="cashbook-input-physical-total" class="cb-physical-hero-input font-numeric" placeholder="0" aria-label="Total uang fisik di laci (Rupiah)">
+                      <button type="button" class="cb-physical-clear-btn" id="btn-clear-physical-total" onclick="resetCashbookDenominations()" title="Kosongkan nominal" aria-label="Kosongkan total uang fisik" style="display:none;">
+                        <i data-lucide="x" style="width:16px;height:16px;"></i>
+                      </button>
+                    </div>
+
+                    <!-- Status Sumber Hitungan & Selisih -->
+                    <div class="cb-physical-status-bar">
+                      <span class="cb-physical-source-pill" id="cashbook-physical-source-pill">Ketik nominal atau pakai kalkulator pecahan</span>
+                      <div class="cb-denom-diff-pill" id="cashbook-denom-diff" style="display:none;">
+                        <i data-lucide="check" style="width:14px;height:14px;"></i>
+                        <span>Selisih Rp 0 (Tepat Cocok)</span>
+                      </div>
+                    </div>
+
+                    <!-- Drawer Kalkulator Pecahan (Terlipat secara Default — Opsional) -->
+                    <div class="cb-denom-drawer" id="cashbook-denom-drawer" style="display:none;">
+                      <div class="cb-denom-drawer-head">
+                        <div class="cb-denom-drawer-title">
+                          <strong>Kalkulator Pecahan Uang</strong>
+                          <span class="cb-denom-count-badge" id="cashbook-denom-active-count">0 jenis terisi</span>
+                        </div>
+                        <div class="cb-denom-actions">
+                          <button type="button" class="cb-btn-denom-reset" id="btn-reset-denom" onclick="resetCashbookDenominations()" title="Kosongkan hitungan kembali ke 0">
+                            Reset (0)
+                          </button>
+                        </div>
+                      </div>
+
+                      <div class="cb-denom-grid" id="cashbook-denom-grid">
+                        <!-- Dirender dinamis oleh JS: 100.000, 50.000, 20.000, 10.000, 5.000, 2.000, 1.000 -->
+                      </div>
+
+                      <!-- Baris Nominal Koin / Receh -->
+                      <div class="cb-denom-koin-row" id="cashbook-denom-koin-row">
+                        <div class="cb-denom-koin-label">
+                          <span class="cb-denom-label">Uang Koin / Receh</span>
+                          <small>Total nominal koin (cth: 500, 1.500)</small>
+                        </div>
+                        <div class="cb-input-rp-wrap cb-koin-input-wrap">
+                          <span>Rp</span>
+                          <input type="text" inputmode="numeric" id="cashbook-denom-koin" placeholder="0" aria-label="Total nominal uang koin atau receh">
+                        </div>
+                      </div>
+
+                      <div class="cb-denom-drawer-foot">
+                        <div class="cb-denom-foot-total">
+                          <span>Total Kalkulator Pecahan:</span>
+                          <strong class="font-numeric" id="cashbook-denom-total">Rp 0</strong>
+                        </div>
+                        <button type="button" class="cb-btn-done-mini" onclick="toggleDenomCalculator(false)">
+                          Selesai
                         </button>
                       </div>
                     </div>
 
-                    <div class="cb-denom-grid" id="cashbook-denom-grid">
-                      <!-- Dirender dinamis oleh JS: 100.000, 50.000, 20.000, 10.000, 5.000, 2.000/1.000 -->
-                    </div>
-
-                    <div class="cb-denom-footer">
-                      <div>
-                        <span class="cb-denom-total-label">Total Uang Fisik Dihitung:</span>
-                        <strong class="cb-denom-total-val font-numeric" id="cashbook-denom-total">Rp 0</strong>
-                      </div>
-                      <div>
-                        <div class="cb-denom-diff-pill" id="cashbook-denom-diff" style="display:none;">
-                          <i data-lucide="check" style="width:14px;height:14px;"></i>
-                          <span>Selisih Rp 0 (Tepat Cocok)</span>
-                        </div>
-                      </div>
-                    </div>
-
-                    <!-- Tombol Aksi Cocokkan (Tampil saat Mode Hitung Buta aktif) -->
-                    <button type="button" class="cb-btn-verify-count" id="btn-verify-blind-count" onclick="submitBlindCount()">
-                      <i data-lucide="eye" style="width:16px;height:16px;"></i> Cocokkan dengan Saldo Sistem
-                    </button>
-
-                    <!-- Kotak Alasan Selisih Wajib (Muncul otomatis jika ada selisih setelah dicocokkan) -->
+                    <!-- Kotak Alasan Selisih Wajib (Muncul otomatis jika ada selisih setelah saldo sistem diintip/dicocokkan) -->
                     <div class="cb-discrepancy-box" id="cashbook-discrepancy-box" style="display:none;">
                       <div class="cb-discrepancy-head">
                         <i data-lucide="alert-triangle" style="width:16px;height:16px;flex-shrink:0;"></i>
-                        <span id="cashbook-discrepancy-title">Terdapat selisih antara uang fisik dan catatan sistem. Wajib isi alasan sebelum tutup shift.</span>
+                        <span id="cashbook-discrepancy-title">Terdapat selisih antara uang fisik dan catatan sistem. Wajib isi alasan sebelum kunci shift.</span>
                       </div>
                       <div class="cb-form-field">
                         <label class="cb-field-label" for="cashbook-input-diff-reason">Alasan / Kronologi Selisih Kas <span style="color:var(--danger);">*</span></label>
-                        <input type="text" id="cashbook-input-diff-reason" class="cb-input-text" placeholder="Cth: Kurang kembalian 2rb, uang receh terselip, lupa catat beli es batu...">
+                        <input type="text" id="cashbook-input-diff-reason" class="cb-input-text" placeholder="Cth: Kurang kembalian 2rb, uang receh terselip, lupa catat beli es batu..." aria-describedby="err-diff-reason">
+                        <p id="err-diff-reason" class="cb-field-error" role="alert"></p>
                       </div>
                     </div>
                   </div>
 
-                  <!-- KOTAK 2: RINGKASAN SALDO SISTEM (Tertutup saat Mode Hitung Buta belum disubmit) -->
+                  <!-- KOTAK 2: RINGKASAN SALDO SISTEM (Boleh Diintip Kasir — Read-Only) -->
                   <div class="cb-system-ledger-card">
                     <div class="cb-ledger-card-head">
-                      <div style="display:flex; align-items:center; gap:6px;">
+                      <div style="display:flex; align-items:center; gap:6px; flex-wrap:wrap;">
                         <span class="cb-step-tag">2</span>
-                        <strong>REKONSILIASI SALDO SISTEM</strong>
+                        <strong>SALDO SISTEM SHIFT</strong>
+                        <span class="cb-readonly-chip" id="cb-readonly-badge">Hanya Lihat</span>
                       </div>
                       <button type="button" class="cb-btn-blind-toggle" id="btn-toggle-blind-mode" onclick="toggleBlindCountMode()">
-                        <i data-lucide="eye" style="width:13px;height:13px;"></i>
-                        <span id="cashbook-toggle-blind-text">Lihat Target Sistem</span>
+                        <i data-lucide="eye" style="width:15px;height:15px;"></i>
+                        <span id="cashbook-toggle-blind-text">Intip Saldo Sistem</span>
                       </button>
                     </div>
 
-                    <!-- Banner Mode Hitung Buta -->
+                    <!-- Banner Intip Saldo Sistem -->
                     <div class="cb-blind-banner" id="cashbook-blind-banner" style="display:none;">
                       <div class="cb-blind-banner-text">
                         <i data-lucide="eye-off" style="width:18px;height:18px;flex-shrink:0;color:var(--primary);"></i>
                         <div>
-                          <strong>Mode Hitung Buta Aktif</strong>
-                          <p>Target saldo sistem disembunyikan agar hitungan uang fisik di atas tetap objektif. Klik <strong>Cocokkan dengan Saldo Sistem</strong> setelah selesai menghitung laci.</p>
+                          <strong>Ringkasan Sistem Disembunyikan</strong>
+                          <p id="cb-blind-banner-desc">Hitung uang fisik dulu agar lebih objektif. Kamu tetap bisa klik <strong>Intip Saldo Sistem</strong> kapan saja untuk cek silang (hanya lihat, tidak bisa diubah).</p>
                         </div>
                       </div>
                     </div>
 
-                    <!-- Rincian Saldo Sistem (Tampil setelah hitung fisik dicocokkan) -->
+                    <!-- Rincian Saldo Sistem -->
                     <div id="cashbook-system-details-wrap">
                       <div class="cb-ledger-row">
-                        <span class="cb-ledger-label"><strong class="cb-sign-plus">[+]</strong> Modal Pagi di Laci</span>
+                        <span class="cb-ledger-label"><strong class="cb-sign-plus">[+]</strong> <span id="cb-ledger-modal-label">Modal Awal Shift di Laci</span></span>
                         <strong class="cb-ledger-val font-numeric" id="cashbook-summary-modal-awal">Rp 0</strong>
+                      </div>
+
+                      <div class="cb-ledger-row" id="cb-ledger-titipan-s1-row" style="display:none;">
+                        <span class="cb-ledger-label"><strong class="cb-sign-plus">[+]</strong> Titipan Omset Tunai Shift 1 (di Laci)</span>
+                        <strong class="cb-ledger-val font-numeric" id="cashbook-summary-titipan-s1">Rp 0</strong>
                       </div>
 
                       <div class="cb-ledger-row">
@@ -916,7 +1027,7 @@
                       </div>
 
                       <div class="cb-ledger-row">
-                        <span class="cb-ledger-label"><strong class="cb-sign-minus">[-]</strong> Belanja dari Laci Hari Ini</span>
+                        <span class="cb-ledger-label"><strong class="cb-sign-minus">[-]</strong> Belanja dari Laci Shift Ini</span>
                         <strong class="cb-ledger-val font-numeric cb-text-danger" id="cashbook-ledger-belanja">(Rp 0)</strong>
                       </div>
 
@@ -928,17 +1039,17 @@
                           <strong class="font-numeric" id="cashbook-readout-online">Rp 0</strong>
                         </div>
                         <div class="cb-notebook-bridge-line">
-                          <span>Total Penjualan POS: <strong id="cashbook-readout-pendapatan" class="font-numeric">Rp 0</strong></span>
+                          <span>Total Penjualan POS Shift Ini: <strong id="cashbook-readout-pendapatan" class="font-numeric">Rp 0</strong></span>
                           <span id="cashbook-formula-sisa" style="display:none;"></span>
                           <span id="cashbook-formula-sisa-desc" style="display:none;"></span>
                         </div>
                       </div>
 
-                      <!-- Drawer Koreksi Manual Omset / Online -->
+                      <!-- Drawer Koreksi Manual Omset / Online (Khusus Admin) -->
                       <div class="cb-omset-edit-drawer" id="cashbook-omset-edit-drawer" style="display:none;">
                         <div class="cb-omset-edit-head">
-                          <span>Input Manual Penjualan (Jika Tidak Tercatat di POS)</span>
-                          <div style="display:flex; gap:6px;">
+                          <span>Input Manual Penjualan (Khusus Admin)</span>
+                          <div style="display:flex; gap:8px;">
                             <button type="button" class="btn-link-reset" id="btn-reset-pos-omset" onclick="resetCashbookOmsetToPos()" style="display:none;">
                               Reset ke Data POS
                             </button>
@@ -972,65 +1083,97 @@
                       <div class="cb-target-tunai-bar" style="margin-top:10px;">
                         <div>
                           <strong class="cb-target-title">Target Uang Tunai Wajib Ada di Laci:</strong>
-                          <span class="cb-target-sub" id="cashbook-equation-preview">Modal Pagi + Omset Tunai − Belanja Laci</span>
+                          <span class="cb-target-sub" id="cashbook-equation-preview">Modal Awal + Omset Tunai − Belanja Shift</span>
                         </div>
                         <div class="cb-target-amount font-numeric" id="cashbook-val-tunai">Rp 0</div>
                       </div>
                     </div>
                   </div>
 
-                  <!-- KOTAK 3: PEMBAGIAN AKHIR LACI (SETOR VS MODAL BESOK) -->
-                  <div class="cb-final-split-card">
+                  <!-- KOTAK 3: SERAH TERIMA (SHIFT 1) ATAU PEMBAGIAN AKHIR LACI (SHIFT 2 / 1 SHIFT FULL) -->
+                  <div class="cb-final-split-card" id="cb-step3-card">
                     <div class="cb-split-head">
                       <div style="display:flex; align-items:center; gap:6px;">
                         <span class="cb-step-tag">3</span>
-                        <strong>PEMBAGIAN UANG LACI (SAAT TUTUP SHIFT)</strong>
+                        <strong id="cb-step3-title">SERAH TERIMA LACI KE SHIFT 2</strong>
                       </div>
-                      <span>Pilih saran atau ketik nominal</span>
+                      <span id="cb-step3-sub">100% uang fisik ditinggal di laci</span>
                     </div>
 
-                    <!-- Tombol Saran Pembulatan Cepat -->
-                    <div class="cashbook-quick-split-bar" id="cashbook-quick-split-bar"></div>
-
-                    <div class="cb-split-inputs-grid">
-                      <div class="cb-split-box">
-                        <label for="cashbook-input-save">Setor ke Owner / Brankas</label>
-                        <div class="cb-input-rp-wrap">
-                          <span>Rp</span>
-                          <input type="text" inputmode="numeric" id="cashbook-input-save" placeholder="0">
+                    <!-- Mode A: Serah Terima Shift 1 (100% ditinggal di laci) -->
+                    <div id="cb-shift1-handover-box" class="cb-handover-box">
+                      <div class="cb-handover-summary">
+                        <div class="cb-handover-icon">
+                          <i data-lucide="arrow-right-left" style="width:18px;height:18px;"></i>
                         </div>
-                        <small>Uang dimasukkan ke amplop setoran</small>
-                      </div>
-
-                      <div class="cb-split-box">
-                        <label for="cashbook-input-modal-esok">Modal Tinggal di Laci (Besok)</label>
-                        <div class="cb-input-rp-wrap">
-                          <span>Rp</span>
-                          <input type="text" inputmode="numeric" id="cashbook-input-modal-esok" placeholder="0">
+                        <div class="cb-handover-text">
+                          <span>Uang Fisik Diserahkan ke Shift 2 (Siang–Malam):</span>
+                          <strong class="font-numeric" id="cb-handover-amount">Rp 0</strong>
+                          <div id="cb-handover-breakdown" class="cb-handover-breakdown" style="display:none;"></div>
+                          <small id="cb-handover-hint">Hitung uang fisik pada Langkah 1. Sisa modal &amp; titipan omset Shift 1 diteruskan terpisah ke Shift 2.</small>
                         </div>
-                        <small>Uang kembalian untuk shift pagi besok</small>
                       </div>
                     </div>
 
-                    <div id="cashbook-allocation-alert" class="cashbook-alloc-feedback" role="status" aria-live="polite" style="margin-top:6px;">
-                      Ketik nominal <strong>Setor</strong> atau <strong>Modal Besok</strong>, pasangan nilainya dihitung otomatis.
+                    <!-- Opsi Fleksibel khusus Shift 1: Hari hanya 1 Shift (Tutup Toko Langsung) -->
+                    <label class="cb-fullday-toggle" id="cb-fullday-toggle-wrap">
+                      <input type="checkbox" id="cashbook-toggle-fullday" onchange="toggleShift1FullDay(this.checked)">
+                      <span>Tutup toko langsung dari Shift 1 (hari ini hanya 1 shift, tanpa Shift 2)</span>
+                    </label>
+
+                    <!-- Mode B: Pembagian Tutup Toko (Shift 2 atau Shift 1 mode 1-shift) -->
+                    <div id="cb-final-split-wrap" style="display:none;">
+                      <!-- Pesan tunggu sebelum fisik dihitung -->
+                      <div id="cb-split-wait-physical" class="cb-split-wait-notice" style="display:none;">
+                        <i data-lucide="coins" style="width:16px;height:16px;flex-shrink:0;"></i>
+                        <span>Isi hitungan <strong>uang fisik pada Langkah 1</strong> terlebih dahulu. Pembagian Setor &amp; Modal Besok dihitung dari uang fisik riil di laci.</span>
+                      </div>
+
+                      <div id="cb-split-controls-wrap">
+                        <!-- Tombol Saran Pembulatan Cepat -->
+                        <div class="cashbook-quick-split-bar" id="cashbook-quick-split-bar"></div>
+
+                        <div class="cb-split-inputs-grid">
+                          <div class="cb-split-box">
+                            <label for="cashbook-input-save">Setor ke Owner / Brankas</label>
+                            <div class="cb-input-rp-wrap">
+                              <span>Rp</span>
+                              <input type="text" inputmode="numeric" id="cashbook-input-save" placeholder="0">
+                            </div>
+                            <small>Uang dimasukkan ke amplop setoran</small>
+                          </div>
+
+                          <div class="cb-split-box">
+                            <label for="cashbook-input-modal-esok">Modal Tinggal di Laci (Besok)</label>
+                            <div class="cb-input-rp-wrap">
+                              <span>Rp</span>
+                              <input type="text" inputmode="numeric" id="cashbook-input-modal-esok" placeholder="0">
+                            </div>
+                            <small>Otomatis jadi Modal Awal Shift 1 besok</small>
+                          </div>
+                        </div>
+
+                        <div id="cashbook-allocation-alert" class="cashbook-alloc-feedback" role="status" aria-live="polite" style="margin-top:6px;">
+                          Ketik nominal <strong>Setor</strong> atau <strong>Modal Besok</strong>, pasangan nilainya dihitung otomatis dari total uang fisik.
+                        </div>
+                      </div>
                     </div>
                   </div>
                 </div>
 
-                <!-- STICKY FOOTER KOLOM B: JEJAK AUDIT & TOMBOL TUNGGAL KUNCI SHIFT -->
+                <!-- STICKY FOOTER KOLOM B: JEJAK AUDIT & TOMBOL KUNCI SHIFT -->
                 <div class="cb-panel-right-footer">
                   <div class="cb-audit-trail-bar" id="cashbook-audit-trail" style="display:none;">
                     <div class="cb-audit-info">
                       <i data-lucide="shield-check" style="width:15px;height:15px;flex-shrink:0;"></i>
                       <span id="cashbook-audit-text">Telah dikunci oleh Admin Utama</span>
                     </div>
-                    <button type="button" class="cb-btn-unlock-shift" id="btn-unlock-cashbook" onclick="unlockCurrentCashbook()">
+                    <button type="button" class="cb-btn-unlock-shift" id="btn-unlock-cashbook" onclick="unlockCurrentCashbook()" style="display:none;">
                       Buka Kunci
                     </button>
                   </div>
                   <button type="button" class="cb-btn-lock-shift" id="btn-save-cashbook" onclick="requestCloseShiftConfirmation()">
-                    <i data-lucide="lock" style="width:17px;height:17px;"></i> Kunci &amp; Simpan Tutup Shift
+                    <i data-lucide="lock" style="width:17px;height:17px;"></i> Kunci &amp; Serah Terima Shift 1
                   </button>
                 </div>
               </div>
@@ -1043,47 +1186,35 @@
         <!-- MODE 2: RIWAYAT BULANAN & TALANGAN KARYAWAN               -->
         <!-- ========================================================= -->
         <div id="expense-view-history" style="display:none;">
-          <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:12px; flex-wrap:wrap; gap:8px;">
-            <button type="button" class="btn-outline" id="tab-mode-cashbook" onclick="switchExpenseMode('CASHBOOK')">
-              <i data-lucide="arrow-left" style="width:15px;height:15px;"></i> Kembali ke Buku Kas &amp; Biaya
-            </button>
-            <button class="btn-primary-sm" type="button" id="btn-open-add-expense" onclick="openAddExpenseModal()">
-              <i data-lucide="plus-circle" style="width:15px;height:15px;"></i> Catat Biaya / Talangan Manual
-            </button>
-          </div>
-
-          <!-- Ringkasan Bulanan & Talangan Karyawan -->
-          <div class="expense-ledger-hero">
-            <div class="ledger-hero-primary">
-              <span class="ledger-hero-label">Total Beban Operasional Bulan Ini</span>
-              <div class="ledger-hero-amount" id="exp-stat-month">Rp 0</div>
-              <div class="ledger-hero-meta" id="exp-stat-month-sub">0 Transaksi Pengeluaran</div>
+          <!-- Ringkasan Ringkas: Biaya Bulan Ini & Talangan Lintas Tanggal -->
+          <div class="cb-history-summary-grid">
+            <div class="cb-history-stat-card primary">
+              <div class="cb-history-stat-head">
+                <span class="cb-history-stat-label">Total Beban Operasional Bulan Ini</span>
+                <span class="cb-history-stat-icon"><i data-lucide="calendar-range" style="width:16px;height:16px;"></i></span>
+              </div>
+              <div class="cb-history-stat-val font-numeric" id="exp-stat-month">Rp 0</div>
+              <span class="cb-history-stat-meta" id="exp-stat-month-sub">0 Biaya Bulan Ini</span>
             </div>
-            <div class="ledger-hero-secondary">
-              <div class="ledger-sub-card">
-                <span class="ledger-sub-label">Kas Keluar Hari Ini</span>
-                <div class="ledger-sub-val" id="exp-stat-today">Rp 0</div>
-                <span class="ledger-sub-desc" id="exp-stat-today-sub">Dari laci kasir: Rp 0</span>
+
+            <div class="cb-history-stat-card reimb" id="card-metric-reimb">
+              <div class="cb-history-stat-head">
+                <span class="cb-history-stat-label">Talangan Karyawan (Lintas Tanggal)</span>
+                <span class="badge-alert-count" id="exp-stat-reimb-count">0 Menunggu</span>
               </div>
-              <div class="ledger-sub-card alert" id="card-metric-reimb">
-                <div style="display:flex; justify-content:space-between; align-items:flex-start;">
-                  <span class="ledger-sub-label">Talangan Karyawan</span>
-                  <span class="badge-alert-count" id="exp-stat-reimb-count">0 Menunggu</span>
-                </div>
-                <div class="ledger-sub-val alert-text" id="exp-stat-reimb-pending">Rp 0</div>
-                <span class="ledger-sub-desc">Belum dilunasi dari kas kasir</span>
-              </div>
+              <div class="cb-history-stat-val font-numeric alert-text" id="exp-stat-reimb-pending">Rp 0</div>
+              <span class="cb-history-stat-meta">Belum dilunasi dari kas laci</span>
             </div>
           </div>
 
-          <!-- Touch-Friendly Horizontal Filter Chips (No wrapping clutter on phone) -->
+          <!-- Touch-Friendly Horizontal Filter Chips -->
           <div class="ledger-filter-wrapper">
             <div class="ledger-filter-chips">
               <button class="filter-chip active" data-expense-filter="ALL" id="tab-exp-all">
                 <i data-lucide="layers" style="width:14px;height:14px;"></i> Semua Biaya
               </button>
               <button class="filter-chip" data-expense-filter="KASIR" id="tab-exp-kasir">
-                <i data-lucide="wallet" style="width:14px;height:14px;"></i> Dari Kas Toko
+                <i data-lucide="wallet" style="width:14px;height:14px;"></i> Dari Kas Laci
               </button>
               <button class="filter-chip" data-expense-filter="PENDING" id="tab-exp-pending">
                 <i data-lucide="clock" style="width:14px;height:14px;"></i> Talangan (Belum Diganti)
@@ -1253,25 +1384,38 @@
 
       <!-- 9. KIOS ABSENSI STAF (Full Offline Selfie) -->
       <section id="attendance" class="page-view">
-        <header class="page-header" style="align-items:flex-start;">
-          <div>
-            <div style="display:flex; align-items:center; gap:12px; margin-bottom:6px; flex-wrap:wrap;">
-              <h2 class="page-title" style="margin-bottom:0;">Kios Absensi Staf</h2>
-              <div class="kiosk-mode-badge" id="kiosk-mode-security-badge" style="display:none; align-items:center; gap:6px; background:#FEF3C7; color:#92400E; border:1px solid #FCD34D; font-size:12px; font-weight:700; padding:4px 10px; border-radius:9999px;">
-                <i data-lucide="shield-check" style="width:14px; height:14px; color:#D97706;"></i> Mode Kios Terisolasi • POS Terkunci
+        <header class="att-page-header">
+          <div class="att-header-left">
+            <div class="att-title-row">
+              <div class="att-header-icon">
+                <i data-lucide="camera" style="width:20px; height:20px;"></i>
+              </div>
+              <div>
+                <div style="display:flex; align-items:center; gap:10px; flex-wrap:wrap;">
+                  <h2 class="page-title" style="margin-bottom:0;">Kios Absensi Staf</h2>
+                  <div class="kiosk-mode-badge" id="kiosk-mode-security-badge" style="display:none; align-items:center; gap:6px; background:#FEF3C7; color:#92400E; border:1px solid #FCD34D; font-size:12px; font-weight:700; padding:4px 10px; border-radius:9999px;">
+                    <i data-lucide="shield-check" style="width:14px; height:14px; color:#D97706;"></i> Mode Kios Terisolasi • POS Terkunci
+                  </div>
+                </div>
+                <p class="page-subtitle" style="margin-top:2px;">Sistem absensi masuk &amp; pulang dengan foto selfie terverifikasi</p>
               </div>
             </div>
-            <p class="page-subtitle">Sistem absensi masuk & pulang dengan foto selfie terverifikasi</p>
           </div>
-          <div style="display:flex; align-items:center; gap:12px; flex-wrap:wrap;">
+
+          <div class="att-header-right">
             <button type="button" class="btn-outline-sm btn-kiosk-exit" id="btn-kiosk-back-to-login" style="display:none; align-items:center; gap:8px; font-weight:700; padding:8px 16px; border-radius:var(--radius-sm); border:1.5px solid var(--primary); color:var(--primary); background:rgba(75, 21, 30, 0.05); cursor:pointer; min-height:44px;">
               <i data-lucide="log-out" style="width:16px; height:16px;"></i> Kembali ke Layar Login
             </button>
             <div class="attendance-clock-badge">
-              <i data-lucide="clock" style="width:22px; height:22px; color:var(--primary);"></i>
-              <div style="display:flex; flex-direction:column; align-items:flex-end;">
-                <span id="att-clock-time" style="font-size:22px; font-weight:800; color:var(--primary); font-family:monospace; line-height:1;">00:00:00</span>
-                <span id="att-clock-date" style="font-size:11px; color:var(--text-muted); font-weight:600; margin-top:2px;">-</span>
+              <div class="att-clock-icon-wrap">
+                <i data-lucide="clock" style="width:20px; height:20px;"></i>
+              </div>
+              <div class="att-clock-text">
+                <div class="att-clock-time-row">
+                  <span class="att-live-pulse"></span>
+                  <span id="att-clock-time" class="font-numeric">00:00:00</span>
+                </div>
+                <span id="att-clock-date" class="att-clock-date-label">-</span>
               </div>
             </div>
           </div>
@@ -1279,69 +1423,117 @@
 
         <div class="attendance-kiosk-layout">
           <!-- Kiri: Kartu Aksi Absen -->
-          <div class="card attendance-action-card">
-            <h3 style="font-size:16px; font-weight:800; color:var(--text-main); margin-bottom:14px; display:flex; align-items:center; gap:8px;">
-              <i data-lucide="user-check" style="color:var(--primary); width:20px; height:20px;"></i>
-              Formulir Kehadiran
-            </h3>
-
-            <div class="form-group">
-              <label>Pilih Karyawan / Staf</label>
-              <select id="att-select-user">
-                <option value="">-- Pilih Nama Karyawan --</option>
-                <!-- Rendered dynamically -->
-              </select>
+          <div class="attendance-action-card">
+            <div class="att-card-header">
+              <div class="att-card-title-group">
+                <div class="att-card-icon primary">
+                  <i data-lucide="user-check" style="width:18px; height:18px;"></i>
+                </div>
+                <div>
+                  <h3>Formulir Kehadiran</h3>
+                  <p>Verifikasi identitas dengan PIN &amp; foto selfie</p>
+                </div>
+              </div>
+              <span class="att-step-pill">Wajib Selfie</span>
             </div>
 
-            <div class="form-group">
-              <label>PIN Karyawan (Password)</label>
-              <input type="password" id="att-input-pin" placeholder="Masukkan PIN Anda" maxlength="10" autocomplete="off">
-            </div>
+            <div class="att-card-body">
+              <div class="form-group att-field">
+                <label for="att-select-user">Pilih Karyawan / Staf</label>
+                <div class="att-input-wrap">
+                  <i data-lucide="users" class="att-field-icon"></i>
+                  <select id="att-select-user">
+                    <option value="">-- Pilih Nama Karyawan --</option>
+                    <!-- Rendered dynamically -->
+                  </select>
+                </div>
+              </div>
 
-            <div class="form-group">
-              <label>Jadwal Shift</label>
-              <select id="att-select-shift">
-                <option value="SHIFT_PAGI">Shift Pagi (08:00 - 16:00)</option>
-                <option value="SHIFT_SIANG">Shift Siang (14:00 - 22:00)</option>
-                <option value="SHIFT_FULL">Shift General (09:00 - 18:00)</option>
-              </select>
-            </div>
+              <div class="att-two-col-fields">
+                <div class="form-group att-field">
+                  <label for="att-input-pin">PIN Karyawan (Password)</label>
+                  <div class="att-input-wrap">
+                    <i data-lucide="key-round" class="att-field-icon"></i>
+                    <input type="password" id="att-input-pin" placeholder="Masukkan PIN Anda" maxlength="10" autocomplete="off">
+                  </div>
+                </div>
 
-            <!-- Status Terkini Karyawan Terpilih -->
-            <div id="att-user-status-card" class="att-status-indicator" style="display:none;">
-              <div class="att-status-dot" id="att-status-dot"></div>
-              <div id="att-user-status-text" style="font-size:13px; font-weight:600;">-</div>
-            </div>
+                <div class="form-group att-field">
+                  <label for="att-select-shift">Jadwal Shift</label>
+                  <div class="att-input-wrap">
+                    <i data-lucide="calendar-clock" class="att-field-icon"></i>
+                    <select id="att-select-shift">
+                      <option value="SHIFT_PAGI">Shift Pagi (08:00 - 16:00)</option>
+                      <option value="SHIFT_SIANG">Shift Siang (14:00 - 22:00)</option>
+                      <option value="SHIFT_FULL">Shift General (09:00 - 18:00)</option>
+                    </select>
+                  </div>
+                </div>
+              </div>
 
-            <div class="form-group" style="margin-top:12px;">
-              <label>Catatan Tambahan (Opsional)</label>
-              <input type="text" id="att-input-notes" placeholder="Contoh: Menggantikan shift, lembur...">
-            </div>
+              <!-- Status Terkini Karyawan Terpilih -->
+              <div id="att-user-status-card" class="att-status-indicator" style="display:none;">
+                <div class="att-status-dot" id="att-status-dot"></div>
+                <div id="att-user-status-text" style="font-size:13px; font-weight:600;">-</div>
+              </div>
 
-            <div class="att-btn-group">
-              <button type="button" class="btn-kiosk-clockin" id="btn-trigger-clockin">
-                <i data-lucide="camera"></i> Buka Kamera & Absen Masuk (Clock In)
-              </button>
-              <button type="button" class="btn-kiosk-clockout" id="btn-trigger-clockout" style="display:none;">
-                <i data-lucide="log-out"></i> Absen Pulang (Clock Out)
-              </button>
+              <div class="form-group att-field">
+                <label for="att-input-notes">Catatan Tambahan <span class="att-optional-tag">(Opsional)</span></label>
+                <div class="att-input-wrap">
+                  <i data-lucide="sticky-note" class="att-field-icon"></i>
+                  <input type="text" id="att-input-notes" placeholder="Contoh: Menggantikan shift, lembur...">
+                </div>
+              </div>
+
+              <div class="att-btn-group">
+                <button type="button" class="btn-kiosk-clockin" id="btn-trigger-clockin">
+                  <i data-lucide="camera"></i> Buka Kamera &amp; Absen Masuk (Clock In)
+                </button>
+                <button type="button" class="btn-kiosk-clockout" id="btn-trigger-clockout" style="display:none;">
+                  <i data-lucide="log-out"></i> Absen Pulang (Clock Out)
+                </button>
+                <p id="att-cta-hint" class="att-cta-hint">Pilih nama karyawan terlebih dahulu untuk mengaktifkan kamera absensi.</p>
+              </div>
             </div>
           </div>
 
           <!-- Kanan: Live Feed Kehadiran Hari Ini -->
-          <div class="card attendance-today-card">
-            <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:14px;">
-              <div>
-                <h3 style="font-size:16px; font-weight:800; color:var(--text-main); margin-bottom:2px;">Kehadiran Hari Ini</h3>
-                <span style="font-size:12px; color:var(--text-muted);" id="att-today-count-badge">0 Karyawan Hadir</span>
+          <div class="attendance-today-card">
+            <div class="att-card-header">
+              <div class="att-card-title-group">
+                <div class="att-card-icon warm">
+                  <i data-lucide="clipboard-check" style="width:18px; height:18px;"></i>
+                </div>
+                <div>
+                  <h3>Kehadiran Hari Ini</h3>
+                  <p id="att-today-count-badge">0 Karyawan Hadir Hari Ini</p>
+                </div>
               </div>
-              <button type="button" class="btn-outline-sm icon-only" id="btn-refresh-att-today" title="Segarkan Data">
-                <i data-lucide="refresh-cw"></i>
+              <button type="button" class="att-refresh-btn" id="btn-refresh-att-today" title="Segarkan Data" aria-label="Segarkan Data Kehadiran">
+                <i data-lucide="refresh-cw" style="width:17px; height:17px;"></i>
               </button>
             </div>
 
-            <div class="att-today-list" id="att-today-list">
-              <!-- Rendered dynamically -->
+            <div class="att-card-body att-today-body">
+              <!-- Ringkasan Kehadiran Hari Ini -->
+              <div class="att-today-stats-strip">
+                <div class="att-mini-stat">
+                  <span class="att-mini-stat-label">Hadir</span>
+                  <strong class="att-mini-stat-val font-numeric" id="att-mini-stat-total">0</strong>
+                </div>
+                <div class="att-mini-stat active">
+                  <span class="att-mini-stat-label">Bertugas</span>
+                  <strong class="att-mini-stat-val font-numeric" id="att-mini-stat-active">0</strong>
+                </div>
+                <div class="att-mini-stat done">
+                  <span class="att-mini-stat-label">Pulang</span>
+                  <strong class="att-mini-stat-val font-numeric" id="att-mini-stat-done">0</strong>
+                </div>
+              </div>
+
+              <div class="att-today-list" id="att-today-list">
+                <!-- Rendered dynamically -->
+              </div>
             </div>
           </div>
         </div>
@@ -1392,11 +1584,11 @@
         </div>
 
         <!-- Filter Bar -->
-        <div class="card" style="margin-bottom:16px; padding:14px 16px;">
-          <div style="display:flex; gap:12px; align-items:center; flex-wrap:wrap;">
+        <div class="panel" style="margin-bottom:16px; padding:14px 18px;">
+          <div style="display:flex; gap:14px; align-items:center; flex-wrap:wrap;">
             <div style="display:flex; align-items:center; gap:8px;">
-              <span style="font-size:12.5px; font-weight:600; color:var(--text-secondary);">Periode:</span>
-              <select id="att-report-period" class="compact-select" style="min-height:36px; padding:4px 10px; border-radius:var(--radius-sm); border:1px solid var(--border-color); font-size:13px; font-family:inherit;">
+              <span style="font-size:12.5px; font-weight:700; color:var(--text-secondary);">Periode:</span>
+              <select id="att-report-period" class="compact-select" style="min-height:44px; padding:6px 12px; border-radius:var(--radius-sm); border:1px solid var(--border-color); background:var(--surface); color:var(--text-main); font-size:13px; font-family:inherit;">
                 <option value="TODAY">Hari Ini</option>
                 <option value="LAST_7_DAYS">7 Hari Terakhir</option>
                 <option value="THIS_MONTH" selected>Bulan Ini</option>
@@ -1404,8 +1596,8 @@
               </select>
             </div>
             <div style="display:flex; align-items:center; gap:8px;">
-              <span style="font-size:12.5px; font-weight:600; color:var(--text-secondary);">Karyawan:</span>
-              <select id="att-report-user-filter" class="compact-select" style="min-height:36px; padding:4px 10px; border-radius:var(--radius-sm); border:1px solid var(--border-color); font-size:13px; font-family:inherit;">
+              <span style="font-size:12.5px; font-weight:700; color:var(--text-secondary);">Karyawan:</span>
+              <select id="att-report-user-filter" class="compact-select" style="min-height:44px; padding:6px 12px; border-radius:var(--radius-sm); border:1px solid var(--border-color); background:var(--surface); color:var(--text-main); font-size:13px; font-family:inherit;">
                 <option value="ALL">Semua Karyawan</option>
                 <!-- Rendered dynamically -->
               </select>
@@ -1414,8 +1606,8 @@
         </div>
 
         <!-- Table View -->
-        <div class="card">
-          <div class="table-container">
+        <div class="panel">
+          <div class="table-responsive">
             <table class="data-table">
               <thead>
                 <tr>
