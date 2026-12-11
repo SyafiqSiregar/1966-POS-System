@@ -13,6 +13,7 @@ import {
   loadStorage,
   state,
   registerHooks,
+  syncViewsForStorageKey,
 } from './src/core/store.js';
 
 import { getActiveShiftSlotForDate, verifyCashbookMath } from './src/modules/cashbook-calc.js';
@@ -44,13 +45,15 @@ import {
 } from './src/modules/history.js';
 import {
   renderCashbookSheet,
+  toggleModalAwalEdit,
+  toggleOmsetManualEdit,
+} from './src/modules/cashbook-render.js';
+import {
   setupCashbookListeners,
   switchCashbookShift,
   toggleShift1FullDay,
   switchExpenseMode,
   toggleExpenseHistoryView,
-  toggleModalAwalEdit,
-  toggleOmsetManualEdit,
   selectCashbookDivisi,
   selectCashbookFundSource,
   toggleDenomCalculator,
@@ -70,12 +73,19 @@ import {
   unlockCurrentCashbook,
   saveCurrentCashbook,
   openCashbookReceiptModal,
-} from './src/modules/cashbook-ui.js';
-import {
-  openCashbookDraftModal,
-  exportCashbookPDF,
-  exportCashbookExcel,
-} from './src/modules/cashbook-export.js';
+} from './src/modules/cashbook-actions.js';
+// Lazy-loaded heavy exporters (splits jsPDF, AutoTable, html2canvas & logo-data out of initial bundle)
+const openCashbookDraftModal = (...args) =>
+  import('./src/modules/cashbook-export.js').then(m => m.openCashbookDraftModal(...args));
+const exportCashbookPDF = (...args) =>
+  import('./src/modules/cashbook-export.js').then(m => m.exportCashbookPDF(...args));
+const exportCashbookExcel = (...args) =>
+  import('./src/modules/cashbook-export.js').then(m => m.exportCashbookExcel(...args));
+const openExportReportModal = (...args) =>
+  import('./src/modules/reports-export.js').then(m => {
+    m.initReportsExport();
+    return m.openExportReportModal(...args);
+  });
 import {
   renderExpense,
   renderExpenseHistory,
@@ -113,7 +123,6 @@ import {
   setDashboardDatePreset,
   initDashboard,
 } from './src/modules/dashboard.js';
-import { openExportReportModal, initReportsExport } from './src/modules/reports-export.js';
 import {
   renderAttendanceKiosk,
   renderTodayAttendanceList,
@@ -132,6 +141,8 @@ if (todayEl) todayEl.textContent = todayStr;
 registerHooks({
   onRenderPOS: () => renderPOS(),
   onUpdateCart: () => updateCart(),
+  onRenderMenuTable: () => renderMenuTable(),
+  onRenderTaxes: () => renderTaxes(),
   onRenderHistory: () => renderHistory(),
   onRenderExpense: () => renderExpense(),
   onRenderCashbookSheet: () => renderCashbookSheet(),
@@ -140,6 +151,7 @@ registerHooks({
   onUpdateDashboardStats: () => updateDashboardStats(),
   onRenderUsers: () => renderUsers(),
   onRenderAttendanceKiosk: () => renderAttendanceKiosk(),
+  onRenderTodayAttendanceList: () => renderTodayAttendanceList(),
   onRenderAttendanceReport: () => renderAttendanceReport(),
   onApplyUserSession: (user) => applyUserSession(user),
   onExitStandaloneKiosk: () => exitStandaloneAttendanceKiosk(),
@@ -242,44 +254,26 @@ window.addEventListener('keydown', (e) => {
   }
 });
 
-// 5. Multi-Tab & Window Database Synchronization
+// 5. Multi-Tab & Window Database Synchronization (reuses store.js syncViewsForStorageKey)
 window.addEventListener('storage', (e) => {
   if (e.key === STORAGE_KEYS.HISTORY) {
     state.history = loadStorage(STORAGE_KEYS.HISTORY, defaultHistory);
-    updateDashboardStats();
-    renderHistory();
-    renderReports();
-  }
-  if (e.key === STORAGE_KEYS.PRODUCTS) {
+  } else if (e.key === STORAGE_KEYS.PRODUCTS) {
     state.products = loadStorage(STORAGE_KEYS.PRODUCTS, defaultProducts);
-    renderPOS();
-    renderMenuTable();
-  }
-  if (e.key === STORAGE_KEYS.EXPENSES) {
+  } else if (e.key === STORAGE_KEYS.EXPENSES) {
     state.expenses = loadStorage(STORAGE_KEYS.EXPENSES, defaultExpenses).map(normalizeExpense);
-    renderExpense();
-    updateDashboardStats();
-    renderReports();
-  }
-  if (e.key === STORAGE_KEYS.CASHBOOK) {
+  } else if (e.key === STORAGE_KEYS.CASHBOOK) {
     state.cashbook = loadStorage(STORAGE_KEYS.CASHBOOK, defaultCashbook);
-    renderExpense();
-  }
-  if (e.key === STORAGE_KEYS.TAXES) {
+  } else if (e.key === STORAGE_KEYS.TAXES) {
     state.taxes = loadStorage(STORAGE_KEYS.TAXES, defaultTaxes);
-    renderTaxes();
-    updateCart();
-  }
-  if (e.key === STORAGE_KEYS.USERS) {
+  } else if (e.key === STORAGE_KEYS.USERS) {
     state.users = loadStorage(STORAGE_KEYS.USERS, defaultUsers);
-    renderUsers();
-    renderAttendanceKiosk();
-  }
-  if (e.key === STORAGE_KEYS.ATTENDANCE) {
+  } else if (e.key === STORAGE_KEYS.ATTENDANCE) {
     state.attendance = loadStorage(STORAGE_KEYS.ATTENDANCE, []);
-    renderTodayAttendanceList();
-    renderAttendanceReport();
+  } else {
+    return;
   }
+  syncViewsForStorageKey(e.key);
 });
 
 // 6. Initialize Active Shift, Bind Module Event Listeners & Boot Render
@@ -293,7 +287,7 @@ setupCashbookListeners();
 initExpenses();
 initAdmin();
 initDashboard();
-initReportsExport();
+document.getElementById('btn-open-export-modal')?.addEventListener('click', openExportReportModal);
 initAttendance();
 
 renderPOS();

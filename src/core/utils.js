@@ -1,6 +1,8 @@
+// @ts-check
 import { lucide } from '../icons.js';
 
 // --- Toast Notifications ---
+/** @param {string} msg @param {'info'|'success'|'error'|'warning'} [type] */
 export function showToast(msg, type = 'info') {
   if (typeof document === 'undefined') return;
   const container = document.getElementById('toast-container');

@@ -1,5 +1,10 @@
+// @ts-check
 import { formatRp, formatDateIndo, getTrxIsoDate } from '../core/utils.js';
 import { state } from '../core/store.js';
+
+/** @typedef {import('../core/store.js').CashbookShiftEntry} CashbookShiftEntry */
+/** @typedef {import('../core/store.js').CashbookDay} CashbookDay */
+/** @typedef {import('../core/store.js').Expense} Expense */
 
 export const CASHBOOK_DENOM_LIST = [100000, 50000, 20000, 10000, 5000, 2000, 1000];
 

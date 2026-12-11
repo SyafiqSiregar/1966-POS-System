@@ -42,9 +42,7 @@ export function renderMenuTable() {
 export const deleteMenu = (id) => {
   if (confirm("Hapus menu ini dari katalog?")) {
     state.products = state.products.filter(p => p.id !== id);
-    saveProducts();
-    renderMenuTable();
-    hooks.onRenderPOS();
+    saveProducts({ sync: true });
     showToast('Menu berhasil dihapus', 'info');
   }
 };
@@ -112,9 +110,7 @@ export const toggleTax = (id) => {
   const tax = state.taxes.find(t => String(t.id) === String(id));
   if (tax) {
     tax.active = !tax.active;
-    saveTaxes();
-    renderTaxes();
-    hooks.onUpdateCart();
+    saveTaxes({ sync: true });
     showToast(`Status ${tax.name} diperbarui`, 'info');
   }
 };
@@ -128,9 +124,7 @@ export const deleteTax = (id) => {
   }
 
   state.taxes = state.taxes.filter(t => String(t.id) !== String(id));
-  saveTaxes();
-  renderTaxes();
-  hooks.onUpdateCart();
+  saveTaxes({ sync: true });
   showToast(`Pajak "${tax.name}" berhasil dihapus`, 'info');
 };
 
@@ -306,8 +300,7 @@ export function saveNewUser() {
   };
 
   state.users.push(newUser);
-  saveUsers();
-  renderUsers();
+  saveUsers({ sync: true });
   closeAddUserModal();
   showToast(`Anggota baru "${newUser.name}" (${newUser.role}) berhasil didaftarkan`, 'success');
 };
@@ -377,8 +370,7 @@ export function saveEditUser() {
   }
   user.phone = phone || '-';
 
-  saveUsers();
-  renderUsers();
+  saveUsers({ sync: true });
   closeEditUserModal();
 
   if (state.currentUser && state.currentUser.id === user.id) {
@@ -408,8 +400,7 @@ export function deleteUser(userId) {
   }
 
   state.users = state.users.filter(user => user.id !== userId);
-  saveUsers();
-  renderUsers();
+  saveUsers({ sync: true });
   showToast(`Anggota "${u.name}" berhasil dihapus`, 'info');
 };
 
@@ -434,10 +425,8 @@ document.getElementById('btn-update-menu').addEventListener('click', () => {
   product.category = cat;
   product.price = price;
   
-  saveProducts();
   document.getElementById('modal-edit-menu').classList.remove('show');
-  renderMenuTable();
-  hooks.onRenderPOS();
+  saveProducts({ sync: true });
   editingMenuId = null;
   showToast(`Produk "${name}" berhasil diperbarui`, 'success');
 });
@@ -458,10 +447,8 @@ document.getElementById('btn-save-menu').addEventListener('click', () => {
     price
   });
   
-  saveProducts();
   document.getElementById('modal-add-menu').classList.remove('show');
-  renderMenuTable();
-  hooks.onRenderPOS();
+  saveProducts({ sync: true });
   
   document.getElementById('input-menu-name').value = '';
   document.getElementById('input-menu-price').value = '';
@@ -483,10 +470,8 @@ document.getElementById('btn-save-tax').addEventListener('click', () => {
     active: true
   });
   
-  saveTaxes();
   document.getElementById('modal-add-tax').classList.remove('show');
-  renderTaxes();
-  hooks.onUpdateCart();
+  saveTaxes({ sync: true });
   
   document.getElementById('input-tax-name').value = '';
   document.getElementById('input-tax-pct').value = '';

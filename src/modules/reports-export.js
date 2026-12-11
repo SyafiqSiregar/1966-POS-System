@@ -688,11 +688,6 @@ let reportsExportBound = false;
 export function initReportsExport() {
   if (reportsExportBound) return;
   reportsExportBound = true;
-// Open Export Modal
-const btnOpenExport = document.getElementById('btn-open-export-modal');
-if (btnOpenExport) {
-  btnOpenExport.addEventListener('click', openExportReportModal);
-}
 
 // Service Radio Cards in Export Modal
 document.querySelectorAll('.service-options .export-radio-card').forEach(card => {

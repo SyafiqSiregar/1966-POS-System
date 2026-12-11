@@ -5,6 +5,8 @@
   "type": "module",
   "scripts": {
     "dev": "vite",
+    "verify": "node scripts/verify-refactor.mjs",
+    "prebuild": "node scripts/verify-refactor.mjs",
     "build": "vite build",
     "preview": "vite preview",
     "cap:sync": "npx cap sync android",

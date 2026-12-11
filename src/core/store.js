@@ -1,4 +1,104 @@
+// @ts-check
 import { showToast } from './utils.js';
+
+/**
+ * @typedef {Object} Product
+ * @property {number|string} id
+ * @property {string} name
+ * @property {number} price
+ * @property {string} category
+ */
+
+/**
+ * @typedef {Object} TransactionItem
+ * @property {number|string} [id]
+ * @property {string} name
+ * @property {number} price
+ * @property {number} qty
+ * @property {string} [category]
+ * @property {string} [notes]
+ */
+
+/**
+ * @typedef {Object} Transaction
+ * @property {string} id
+ * @property {string} [date]
+ * @property {string} [isoDate]
+ * @property {string} [time]
+ * @property {number} [timestamp]
+ * @property {string} [method]
+ * @property {string} [orderType]
+ * @property {string} [reference]
+ * @property {string} [cashier]
+ * @property {'SHIFT_1'|'SHIFT_2'} [shiftSlot]
+ * @property {TransactionItem[]} [items]
+ * @property {number} [subtotal]
+ * @property {number} [discount]
+ * @property {number} [tax]
+ * @property {number} total
+ * @property {number} [paid]
+ * @property {number} [change]
+ */
+
+/**
+ * @typedef {Object} Expense
+ * @property {string} id
+ * @property {string} desc
+ * @property {number} amount
+ * @property {string} category
+ * @property {'KASIR'|'KARYAWAN'} fundSource
+ * @property {string} employeeName
+ * @property {'PENDING'|'SETTLED'} reimbursementStatus
+ * @property {string} reimbursedAt
+ * @property {string} date
+ * @property {string} isoDate
+ * @property {number} timestamp
+ * @property {'SHIFT_1'|'SHIFT_2'} [shiftSlot]
+ * @property {string} [settledDate]
+ * @property {'SHIFT_1'|'SHIFT_2'} [settledShiftSlot]
+ * @property {number} [settledAtTs]
+ */
+
+/**
+ * @typedef {Object} CashbookShiftEntry
+ * @property {'SHIFT_1'|'SHIFT_2'} shiftId
+ * @property {number|null} modalAwal
+ * @property {number|null} manualPendapatan
+ * @property {number|null} manualOnline
+ * @property {number|null} saveAmount
+ * @property {number|null} modalEsok
+ * @property {'SAVE'|'MODAL_ESOK'|null} lastEditedAlloc
+ * @property {number|null} manualPhysicalCash
+ * @property {Record<number, number>} denominations
+ * @property {number} koinAmount
+ * @property {boolean} denomTouched
+ * @property {boolean} systemPreviewOpen
+ * @property {boolean} [blindCountSubmitted]
+ * @property {boolean} closeAsFullDay
+ * @property {string} diffReason
+ * @property {string} closedBy
+ * @property {number|null} closedAt
+ * @property {boolean} isSaved
+ * @property {number} updatedAt
+ */
+
+/**
+ * @typedef {Object} CashbookDay
+ * @property {string} isoDate
+ * @property {{ SHIFT_1: CashbookShiftEntry, SHIFT_2: CashbookShiftEntry }} shifts
+ */
+
+/**
+ * @typedef {Object} UserAccount
+ * @property {string} id
+ * @property {string} name
+ * @property {string} username
+ * @property {string} pin
+ * @property {'ADMIN'|'KASIR'} role
+ * @property {string} [phone]
+ * @property {'ACTIVE'|'INACTIVE'} [status]
+ * @property {string} [createdAt]
+ */
 
 // --- Persistent Database & Local Storage Layer ---
 export const STORAGE_KEYS = {
@@ -262,16 +362,24 @@ if (!initialUsers || !Array.isArray(initialUsers) || initialUsers.length === 0) 
 }
 
 export const state = {
+  /** @type {Product[]} */
   products: loadStorage(STORAGE_KEYS.PRODUCTS, defaultProducts),
+  /** @type {Transaction[]} */
   history: loadStorage(STORAGE_KEYS.HISTORY, defaultHistory),
+  /** @type {Expense[]} */
   expenses: loadStorage(STORAGE_KEYS.EXPENSES, defaultExpenses).map(normalizeExpense),
+  /** @type {Record<string, CashbookDay | any>} */
   cashbook: initialCashbook,
   taxes: loadStorage(STORAGE_KEYS.TAXES, defaultTaxes),
+  /** @type {UserAccount[]} */
   users: initialUsers,
   attendance: initialAttendance,
+  /** @type {UserAccount | null} */
   currentUser: loadStorage(STORAGE_KEYS.SESSION, null),
+  /** @type {ReturnType<typeof setTimeout> | null} */
   kioskAutoReturnTimer: null,
   // Shared cross-view UI state
+  /** @type {TransactionItem[]} */
   cart: [],
   currentOrderType: 'DINE_IN', // DINE_IN, TAKE_AWAY, CARWASH
   currentDiscountType: 'NOMINAL',
@@ -303,33 +411,71 @@ export function cancelKioskAutoReturn() {
 }
 
 // Storage persistence wrappers (Full Offline Local Storage)
-export function saveHistory() {
+// Pass `{ sync: true }` to automatically refresh all dependent views via hooks.
+export function saveHistory({ sync = false } = {}) {
   saveStorage(STORAGE_KEYS.HISTORY, state.history);
+  if (sync) syncViewsForStorageKey(STORAGE_KEYS.HISTORY);
 }
 
-export function saveProducts() {
+export function saveProducts({ sync = false } = {}) {
   saveStorage(STORAGE_KEYS.PRODUCTS, state.products);
+  if (sync) syncViewsForStorageKey(STORAGE_KEYS.PRODUCTS);
 }
 
-export function saveExpenses() {
+export function saveExpenses({ sync = false } = {}) {
   saveStorage(STORAGE_KEYS.EXPENSES, state.expenses);
+  if (sync) syncViewsForStorageKey(STORAGE_KEYS.EXPENSES);
 }
 
-export function saveCashbook() {
+export function saveCashbook({ sync = false } = {}) {
   saveStorage(STORAGE_KEYS.CASHBOOK, state.cashbook);
+  if (sync) syncViewsForStorageKey(STORAGE_KEYS.CASHBOOK);
 }
 
-export function saveTaxes() {
+export function saveTaxes({ sync = false } = {}) {
   saveStorage(STORAGE_KEYS.TAXES, state.taxes);
+  if (sync) syncViewsForStorageKey(STORAGE_KEYS.TAXES);
 }
 
-export function saveUsers() {
+export function saveUsers({ sync = false } = {}) {
   saveStorage(STORAGE_KEYS.USERS, state.users);
+  if (sync) syncViewsForStorageKey(STORAGE_KEYS.USERS);
 }
 
-export function saveAttendance() {
+export function saveAttendance({ sync = false } = {}) {
   pruneAttendancePhotoBlobs(state.attendance, 30);
   saveStorage(STORAGE_KEYS.ATTENDANCE, state.attendance);
+  if (sync) syncViewsForStorageKey(STORAGE_KEYS.ATTENDANCE);
+}
+
+// Single source of truth for cross-view UI sync (used by both save*({ sync: true }) and multi-tab storage listener)
+export function syncViewsForStorageKey(key) {
+  if (key === STORAGE_KEYS.HISTORY) {
+    hooks.onRenderHistory();
+    hooks.onRenderExpense();
+    hooks.onUpdateDashboardStats();
+    hooks.onRenderReports();
+  } else if (key === STORAGE_KEYS.PRODUCTS) {
+    hooks.onRenderMenuTable();
+    hooks.onRenderPOS();
+  } else if (key === STORAGE_KEYS.EXPENSES) {
+    hooks.onRenderExpense();
+    hooks.onUpdateDashboardStats();
+    hooks.onRenderReports();
+  } else if (key === STORAGE_KEYS.CASHBOOK) {
+    hooks.onRenderCashbookSheet();
+    hooks.onUpdateDashboardStats();
+    hooks.onRenderReports();
+  } else if (key === STORAGE_KEYS.TAXES) {
+    hooks.onRenderTaxes();
+    hooks.onUpdateCart();
+  } else if (key === STORAGE_KEYS.USERS) {
+    hooks.onRenderUsers();
+    hooks.onRenderAttendanceKiosk();
+  } else if (key === STORAGE_KEYS.ATTENDANCE) {
+    hooks.onRenderTodayAttendanceList();
+    hooks.onRenderAttendanceReport();
+  }
 }
 
 // Generate Monotonically Increasing TRX ID
@@ -352,6 +498,8 @@ export function generateNextTrxId() {
 export const hooks = {
   onRenderPOS: () => {},
   onUpdateCart: () => {},
+  onRenderMenuTable: () => {},
+  onRenderTaxes: () => {},
   onRenderHistory: () => {},
   onRenderExpense: () => {},
   onRenderCashbookSheet: () => {},
@@ -360,6 +508,7 @@ export const hooks = {
   onUpdateDashboardStats: () => {},
   onRenderUsers: () => {},
   onRenderAttendanceKiosk: () => {},
+  onRenderTodayAttendanceList: () => {},
   onRenderAttendanceReport: () => {},
   onApplyUserSession: () => {},
   onExitStandaloneKiosk: () => {},

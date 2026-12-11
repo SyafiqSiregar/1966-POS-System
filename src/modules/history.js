@@ -1,6 +1,6 @@
 import { lucide } from '../icons.js';
 import { formatRp, escHtml, getTrxIsoDate, getTrxServices, showToast } from '../core/utils.js';
-import { state, hooks, saveHistory } from '../core/store.js';
+import { state, saveHistory } from '../core/store.js';
 
 export function setHistoryPeriod(period) {
   state.currentHistoryPeriod = period === 'ALL' ? 'ALL' : '30D';
@@ -298,12 +298,8 @@ document.getElementById('btn-save-edit-trx').addEventListener('click', () => {
   trx.paid = trx.paid >= total ? trx.paid : total;
   trx.change = trx.paid > total ? trx.paid - total : 0;
 
-  saveHistory();
   document.getElementById('modal-edit-trx').classList.remove('show');
-  renderHistory();
-  hooks.onRenderExpense();
-  hooks.onUpdateDashboardStats();
-  hooks.onRenderReports();
+  saveHistory({ sync: true });
 
   showToast(`Transaksi ${trx.id} berhasil diperbarui`, 'success');
   editingTrxId = null;
@@ -317,12 +313,8 @@ document.getElementById('btn-delete-trx').addEventListener('click', () => {
 
   const deletedId = editingTrxId;
   state.history = state.history.filter(t => t.id !== deletedId);
-  saveHistory();
   document.getElementById('modal-edit-trx').classList.remove('show');
-  renderHistory();
-  hooks.onRenderExpense();
-  hooks.onUpdateDashboardStats();
-  hooks.onRenderReports();
+  saveHistory({ sync: true });
 
   showToast(`Transaksi ${deletedId} telah dihapus`, 'info');
   editingTrxId = null;

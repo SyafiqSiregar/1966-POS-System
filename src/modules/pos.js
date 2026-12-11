@@ -1,7 +1,7 @@
 import { lucide } from '../icons.js';
 import { connectBluetoothPrinter, printDirectBluetooth, printViaRawBtIntent } from '../../thermal-printer.js';
 import { formatRp, showToast } from '../core/utils.js';
-import { state, hooks, saveHistory, generateNextTrxId } from '../core/store.js';
+import { state, saveHistory, generateNextTrxId } from '../core/store.js';
 import { getActiveShiftSlotForDate } from './cashbook-calc.js';
 
 const posGrid = document.getElementById('pos-grid');
@@ -526,12 +526,7 @@ document.getElementById('btn-confirm-payment').addEventListener('click', () => {
   };
   
   state.history.unshift(newTrx);
-  saveHistory(); // Simpan ke database lokal permanen
-  
-  hooks.onUpdateDashboardStats();
-  hooks.onRenderHistory();
-  hooks.onRenderExpense();
-  hooks.onRenderReports();
+  saveHistory({ sync: true }); // Simpan ke database lokal permanen + sync seluruh tampilan terkait
   
   document.getElementById('modal-payment').classList.remove('show');
   

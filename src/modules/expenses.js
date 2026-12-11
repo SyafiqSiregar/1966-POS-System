@@ -75,10 +75,7 @@ export function confirmReimbursement(id) {
   exp.settledShiftSlot = settleSlot;
   exp.settledAtTs = Date.now();
 
-  saveExpenses();
-  renderExpense();
-  hooks.onUpdateDashboardStats();
-  hooks.onRenderReports();
+  saveExpenses({ sync: true });
 
   const shiftLabel = settleSlot === 'SHIFT_2' ? 'Shift 2' : 'Shift 1';
   showToast(
@@ -140,12 +137,8 @@ export function deleteExpense(id) {
   }
 
   state.expenses = state.expenses.filter(e => String(e.id) !== String(id));
-  saveExpenses();
-
   document.getElementById('modal-edit-expense')?.classList.remove('show');
-  renderExpense();
-  hooks.onUpdateDashboardStats();
-  hooks.onRenderReports();
+  saveExpenses({ sync: true });
 
   showToast('Catatan pengeluaran telah dihapus', 'info');
   state.editingExpenseId = null;
@@ -618,14 +611,10 @@ document.getElementById('btn-save-expense')?.addEventListener('click', () => {
   };
 
   state.expenses.unshift(newExpense);
-  saveExpenses();
   state.activeCashbookDate = isoDate;
   state.activeCashbookShift = targetShift;
-
   document.getElementById('modal-add-expense')?.classList.remove('show');
-  renderExpense();
-  hooks.onUpdateDashboardStats();
-  hooks.onRenderReports();
+  saveExpenses({ sync: true });
 
   if (fundSource === 'KARYAWAN' && reimbursementStatus === 'PENDING') {
     showToast(`Pengeluaran dicatat sebagai talangan ${employeeName} (Menunggu Penggantian)`, 'info');
@@ -683,11 +672,8 @@ document.getElementById('btn-save-edit-expense')?.addEventListener('click', () =
   exp.date = formattedDate;
   exp.isoDate = isoDate;
 
-  saveExpenses();
   document.getElementById('modal-edit-expense')?.classList.remove('show');
-  renderExpense();
-  hooks.onUpdateDashboardStats();
-  hooks.onRenderReports();
+  saveExpenses({ sync: true });
 
   showToast('Catatan pengeluaran berhasil diperbarui', 'success');
   state.editingExpenseId = null;

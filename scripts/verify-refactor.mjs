@@ -86,8 +86,11 @@ for (const file of appJsFiles) {
   const rel = path.relative(ROOT, file).replace(/\\/g, '/');
   const src = fs.readFileSync(file, 'utf8');
   const deps = [];
-  for (const m of src.matchAll(/^\s*import\s+[\s\S]*?from\s+['"]([^'"]+)['"]/gm)) {
-    const spec = m[1];
+  const importSpecs = [
+    ...Array.from(src.matchAll(/^\s*import\s+[\s\S]*?from\s+['"]([^'"]+)['"]/gm), m => m[1]),
+    ...Array.from(src.matchAll(/\bimport\(\s*['"]([^'"]+)['"]\s*\)/g), m => m[1]),
+  ];
+  for (const spec of importSpecs) {
     if (!spec.startsWith('.')) continue;
     const resolved = path.resolve(path.dirname(file), spec);
     const depRel = path.relative(ROOT, resolved).replace(/\\/g, '/');
