@@ -224,7 +224,13 @@ if (fs.existsSync(storePath)) {
     assert.equal(summary.omsetTunai, 150000, 'Daily cash omset = 100k + 50k');
     assert.equal(summary.online, 75000, 'Daily online omset = 75k');
     assert.equal(summary.saveAmount, 180000, 'Daily saveAmount = 180k');
-    console.log('[PASS] 4. Pure cashbook 2-shift financial math & carry-over verified');
+
+    const utilsMod = await import(pathToFileURL(path.join(ROOT, 'src', 'core', 'utils.js')).href);
+    assert.equal(utilsMod.formatDurationMinutes(18, true), '18 mnt');
+    assert.equal(utilsMod.formatDurationMinutes(60, true), '1 jam');
+    assert.equal(utilsMod.formatDurationMinutes(737, true), '12 jam 17 mnt');
+    assert.equal(utilsMod.formatDurationMinutes(737, false), '12 jam 17 menit');
+    console.log('[PASS] 4. Pure cashbook 2-shift financial math & duration formatter verified');
   } else {
     console.log('[SKIP] 4. cashbook-calc.js not extracted yet (runs in Phase 2+)');
   }

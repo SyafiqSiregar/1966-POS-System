@@ -2,7 +2,7 @@ import { jsPDF } from 'jspdf';
 import autoTable from 'jspdf-autotable';
 import { RAYA_LOGO_DARK, RAYA_LOGO_BLACK } from '../../logo-data.js';
 import { saveFileToLocalDevice } from '../../local-file-saver.js';
-import { showToast } from '../core/utils.js';
+import { showToast, formatDurationMinutes } from '../core/utils.js';
 import { state } from '../core/store.js';
 
 // 7. Ekspor Laporan Absensi Profesional (Excel & PDF)
@@ -126,13 +126,13 @@ export async function exportAttendanceExcel(result) {
 
     if (rec.clockInStatus === 'LATE') {
       statusClass = 'pill-late';
-      statusText = `Terlambat ${rec.lateMinutes || 0} Menit`;
+      statusText = `Terlambat ${formatDurationMinutes(rec.lateMinutes || 0)}`;
     } else if (isClockedOut) {
       statusClass = 'pill-ontime';
       statusText = 'Tepat Waktu (Selesai)';
     }
 
-    const lateText = rec.lateMinutes && rec.lateMinutes > 0 ? `${rec.lateMinutes} Menit` : '0 Menit';
+    const lateText = rec.lateMinutes && rec.lateMinutes > 0 ? formatDurationMinutes(rec.lateMinutes) : '0 menit';
     const safeNotes = rec.notes ? rec.notes.replace(/</g, '&lt;').replace(/>/g, '&gt;') : '-';
     const roleText = rec.userRole === 'ADMIN' ? 'Administrator' : 'Kasir / Staf';
 
@@ -330,7 +330,7 @@ export async function exportAttendancePDF(result) {
     const rows = list.map((a, idx) => {
       let statusText = 'Tepat Waktu';
       if (a.clockInStatus === 'LATE') {
-        statusText = `Terlambat ${a.lateMinutes || 0}m`;
+        statusText = `Terlambat ${formatDurationMinutes(a.lateMinutes || 0, true)}`;
       } else if (a.clockOutTime) {
         statusText = 'Tepat Waktu (Selesai)';
       } else {

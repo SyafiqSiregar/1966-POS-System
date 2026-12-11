@@ -904,8 +904,8 @@ body {
   margin-right: 6px;
 }
 
-.legend-dot.cafe-dot { background: #2563EB; }
-.legend-dot.wash-dot { background: #10B981; }
+.legend-dot.cafe-dot { background: var(--primary); }
+.legend-dot.wash-dot { background: var(--secondary); }
 
 .chart-canvas-wrapper {
   height: 220px;
@@ -1827,8 +1827,8 @@ body {
   display: inline-block;
   flex-shrink: 0;
 }
-.metric-indicator.indicator-cafe { background: #0284C7; }
-.metric-indicator.indicator-wash { background: #10B981; }
+.metric-indicator.indicator-cafe { background: var(--primary); }
+.metric-indicator.indicator-wash { background: var(--secondary); }
 
 .metric-val {
   font-size: 23px;

@@ -42,6 +42,17 @@ export function formatRpInput(numVal) {
   return n.toLocaleString('id-ID');
 }
 
+/** @param {number} mins @param {boolean} [short] */
+export function formatDurationMinutes(mins, short = false) {
+  const total = Math.max(0, Math.round(Number(mins) || 0));
+  const h = Math.floor(total / 60);
+  const m = total % 60;
+  const mUnit = short ? 'mnt' : 'menit';
+  if (h === 0) return `${m} ${mUnit}`;
+  if (m === 0) return `${h} jam`;
+  return `${h} jam ${m} ${mUnit}`;
+}
+
 // HTML Escape Utility
 export function escHtml(s) {
   return String(s ?? '').replace(/[&<>"]/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]));

@@ -1,5 +1,5 @@
 import { lucide } from '../icons.js';
-import { showToast, todayIso, todayFormatted } from '../core/utils.js';
+import { showToast, todayIso, todayFormatted, formatDurationMinutes } from '../core/utils.js';
 import { state, saveAttendance, cancelKioskAutoReturn } from '../core/store.js';
 import { getShiftConfig, renderShiftSelectOptions, initAttendanceShifts } from './attendance-shifts.js';
 
@@ -247,7 +247,7 @@ function updateKioskStatusForSelectedUser() {
   } else if (!todayRec.clockOutTime) {
     if (statusDot) { statusDot.className = 'att-status-dot active'; }
     const statusLabel = todayRec.clockInStatus === 'LATE' 
-      ? `<span style="color:#B45309;">(Terlambat ${todayRec.lateMinutes} mnt)</span>` 
+      ? `<span style="color:#B45309;">(Terlambat ${formatDurationMinutes(todayRec.lateMinutes, true)})</span>` 
       : '<span style="color:#15803D;">(Tepat Waktu)</span>';
     if (statusText) statusText.innerHTML = `Sedang Bertugas • Masuk Jam <strong>${todayRec.clockInTime}</strong> ${statusLabel}`;
     if (btnClockIn) btnClockIn.style.display = 'none';
@@ -310,7 +310,7 @@ export function renderTodayAttendanceList() {
     const badgeClass = isClockedOut ? 'badge-done' : (rec.clockInStatus === 'LATE' ? 'badge-late' : 'badge-ontime');
     const badgeText = isClockedOut 
       ? 'Shift Selesai' 
-      : (rec.clockInStatus === 'LATE' ? `Terlambat ${rec.lateMinutes}m` : 'Tepat Waktu');
+      : (rec.clockInStatus === 'LATE' ? `Terlambat ${formatDurationMinutes(rec.lateMinutes, true)}` : 'Tepat Waktu');
 
     const thumbSrc = rec.clockInPhoto || '1966-logo-badge.png';
 
@@ -496,7 +496,7 @@ function saveConfirmedAttendance() {
     state.attendance.unshift(newRec);
     saveAttendance();
     
-    const lateMsg = status === 'LATE' ? ` (Terlambat ${lateMins} menit)` : ' (Tepat Waktu)';
+    const lateMsg = status === 'LATE' ? ` (Terlambat ${formatDurationMinutes(lateMins)})` : ' (Tepat Waktu)';
     showToast(`Absen Masuk Berhasil! ${newRec.userName} siap bekerja${lateMsg}.`, 'success');
   }
 
@@ -550,7 +550,7 @@ function openAttendancePhotoDetail(record) {
   }
   if (statusEl) {
     if (record.clockInStatus === 'LATE') {
-      statusEl.innerHTML = `<span class="att-today-badge badge-late">Terlambat ${record.lateMinutes} Menit</span>`;
+      statusEl.innerHTML = `<span class="att-today-badge badge-late">Terlambat ${formatDurationMinutes(record.lateMinutes)}</span>`;
     } else {
       statusEl.innerHTML = `<span class="att-today-badge badge-ontime">Tepat Waktu</span>`;
     }
@@ -688,7 +688,7 @@ export function renderAttendanceReport() {
     const badgeClass = isClockedOut ? 'badge-done' : (rec.clockInStatus === 'LATE' ? 'badge-late' : 'badge-ontime');
     const badgeText = isClockedOut 
       ? 'Selesai' 
-      : (rec.clockInStatus === 'LATE' ? `Terlambat ${rec.lateMinutes}m` : 'Tepat Waktu');
+      : (rec.clockInStatus === 'LATE' ? `Terlambat ${formatDurationMinutes(rec.lateMinutes, true)}` : 'Tepat Waktu');
 
     tr.innerHTML = `
       <td style="text-align:center;">
