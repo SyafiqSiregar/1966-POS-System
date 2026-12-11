@@ -1253,6 +1253,16 @@ body {
   color: var(--text-secondary);
 }
 
+.dash-footer-wm {
+  text-align: right;
+  font-size: 10px;
+  color: var(--text-muted);
+  opacity: 0.65;
+  letter-spacing: 0.4px;
+  padding: 0 4px 12px;
+  margin-top: -12px;
+}
+
 /* --------------------------------------------------
    RESPONSIVE DESIGN SYSTEM (antislop-layoutmobile)
    Continuous fluid reflow across all widths
@@ -1360,6 +1370,10 @@ body {
   .dash-footer-bar .footer-right {
     flex-direction: column;
     gap: 6px;
+  }
+  .dash-footer-wm {
+    text-align: center;
+    margin-top: -10px;
   }
 }
 
