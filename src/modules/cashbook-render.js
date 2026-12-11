@@ -566,7 +566,7 @@ export function renderCashbookSheet(isoDate = state.activeCashbookDate) {
     sheetEl.style.display = 'none';
     if (gateBanner) gateBanner.style.display = 'none';
     if (summaryPanel) {
-      summaryPanel.style.display = 'block';
+      summaryPanel.style.display = 'flex';
       renderDailySummaryPanel(state.activeCashbookDate);
     }
     return;
