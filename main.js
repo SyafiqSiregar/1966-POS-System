@@ -128,7 +128,7 @@ function saveStorage(key, data) {
   }
 }
 
-// Default Data Seed untuk 1966 Caffe (Spesialisasi F&B Kopi & Resto)
+// Default Data Seed untuk 1966 Coffee (Spesialisasi F&B Kopi & Resto)
 const defaultProducts = [
   { id: 1, name: '1966 Signature Aren', price: 22000, category: 'KOPI' },
   { id: 2, name: 'Caffe Latte', price: 24000, category: 'KOPI' },
@@ -2127,7 +2127,7 @@ window.switchExpenseMode = function(mode) {
   if (topBranch) {
     topBranch.textContent = isHistory
       ? 'Rekap pengeluaran bulanan & pelunasan talangan lintas tanggal'
-      : '1966 Caffe • Cabang Utama';
+      : '1966 Coffee • Cabang Utama';
   }
   if (tabBadgeReimb) {
     const pendingCount = expenses.filter(e => e.fundSource === 'KARYAWAN' && e.reimbursementStatus === 'PENDING').length;
@@ -3832,7 +3832,7 @@ window.exportCashbookPDF = async function(isoDate = activeCashbookDate) {
       try { doc.addImage(RAYA_LOGO_BLACK, 'PNG', M, 10, 20, 15); } catch (e) {}
     }
     const tx = RAYA_LOGO_BLACK ? M + 24 : M;
-    doc.setFont('helvetica', 'bold').setFontSize(15).setTextColor(75, 21, 30).text('1966 CAFFE', tx, 16);
+    doc.setFont('helvetica', 'bold').setFontSize(15).setTextColor(75, 21, 30).text('1966 COFFEE', tx, 16);
     doc.setFontSize(10).setTextColor(36, 20, 22).text('LEMBAR AUDIT & REKAP KAS LACI HARIAN', tx, 22);
     doc.setDrawColor(75, 21, 30).setLineWidth(0.6).line(M, 28, W - M, 28);
 
@@ -3881,7 +3881,7 @@ window.exportCashbookPDF = async function(isoDate = activeCashbookDate) {
     doc.setFont('helvetica', 'bold').setTextColor(36, 20, 22).text(`( ${d.cashier} )`, M + 6, sy + 23);
 
     const base64 = doc.output('datauristring').split(',')[1];
-    const result = await saveFileToLocalDevice(`Laporan_KasLaci_1966Caffe_${isoDate}.pdf`, base64, 'application/pdf', true);
+    const result = await saveFileToLocalDevice(`Laporan_KasLaci_1966Coffee_${isoDate}.pdf`, base64, 'application/pdf', true);
     showToast(result.message, 'success');
   } catch (err) {
     console.error(err);
@@ -3899,7 +3899,7 @@ window.exportCashbookExcel = async function(isoDate = activeCashbookDate) {
       table{border-collapse:collapse} th{background:#4B151E;color:#fff;border:1px solid #330D14;padding:6px 10px}
       td{border:1px solid #D9C3B0;padding:5px 10px} tfoot td{background:#F5EEEB;font-weight:bold;color:#4B151E}
     </style></head><body>
-    <h2>1966 CAFFE - LEMBAR AUDIT &amp; REKAP KAS LACI HARIAN</h2>
+    <h2>1966 COFFEE - LEMBAR AUDIT &amp; REKAP KAS LACI HARIAN</h2>
     <p>No: <b>${d.docNo}</b> | ${escHtml(d.cb.friendlyDate)} | Kasir: <b>${escHtml(d.cashier)}</b> | ${escHtml(d.status)} | Status Fisik: <b>${escHtml(d.diffLabel)}</b></p>
     ${section('Ringkasan', cbDraftTable(['Indikator', 'Nominal'], d.kpis))}
     ${section('A. Rekonsiliasi &amp; Alokasi', cbDraftTable(CB_DRAFT_HEADS.recon, d.recon))}
@@ -3907,7 +3907,7 @@ window.exportCashbookExcel = async function(isoDate = activeCashbookDate) {
     ${section(`C. Rincian Pengeluaran Kas Laci (${d.expenses.length})`, cbDraftTable(CB_DRAFT_HEADS.expenses, d.expenses))}
     </body></html>`;
   try {
-    const result = await saveFileToLocalDevice(`Laporan_KasLaci_1966Caffe_${isoDate}.xls`, '\ufeff' + html, 'application/vnd.ms-excel');
+    const result = await saveFileToLocalDevice(`Laporan_KasLaci_1966Coffee_${isoDate}.xls`, '\ufeff' + html, 'application/vnd.ms-excel');
     showToast(result.message, 'success');
   } catch (err) {
     showToast('Gagal menyimpan Excel: ' + err.message, 'error');
@@ -5345,6 +5345,63 @@ let salesTrendChartInstance = null;
 let revenueDonutChartInstance = null;
 let selectedTrendPeriod = '7days';
 
+function getLocalIsoDate(d = new Date()) {
+  return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`;
+}
+
+function getOffsetIsoDate(deltaDays) {
+  const d = new Date();
+  d.setDate(d.getDate() + deltaDays);
+  return getLocalIsoDate(d);
+}
+
+let dashFilterDate = getLocalIsoDate(); // YYYY-MM-DD | 'ALL'
+let customTrendStart = getOffsetIsoDate(-6);
+let customTrendEnd = getLocalIsoDate();
+
+function isFoodCategory(cat) {
+  const c = String(cat || '').toUpperCase();
+  return c === 'MAKANAN' || c === 'SNACK' || c === 'CUCI' || c === 'FOOD';
+}
+
+function accumulateTrxToSeries(trx, kafeArr, cuciArr, idx) {
+  if (!trx || !trx.items || trx.items.length === 0) return;
+  trx.items.forEach(it => {
+    const val = (Number(it.price) || 0) * (Number(it.qty) || 0);
+    if (isFoodCategory(it.category)) {
+      cuciArr[idx] += val;
+    } else {
+      kafeArr[idx] += val;
+    }
+  });
+}
+
+function getExpenseIsoDate(exp) {
+  if (exp && exp.isoDate) return exp.isoDate;
+  if (exp && exp.date) {
+    const parts = String(exp.date).split('/');
+    if (parts.length === 3) {
+      return `${parts[2]}-${String(parts[1]).padStart(2, '0')}-${String(parts[0]).padStart(2, '0')}`;
+    }
+  }
+  return '';
+}
+
+function formatDashHeaderDate(isoDate) {
+  if (!isoDate || isoDate === 'ALL') return 'Semua Tanggal';
+  const [yy, mm, dd] = isoDate.split('-').map(Number);
+  const dt = new Date(yy, (mm || 1) - 1, dd || 1);
+  if (isNaN(dt.getTime())) return todayStr;
+  return dt.toLocaleDateString('id-ID', { weekday: 'long', day: 'numeric', month: 'long', year: 'numeric' });
+}
+
+function formatShortDateId(isoDate) {
+  const [yy, mm, dd] = String(isoDate).split('-').map(Number);
+  const dt = new Date(yy, (mm || 1) - 1, dd || 1);
+  if (isNaN(dt.getTime())) return isoDate;
+  return dt.toLocaleDateString('id-ID', { day: 'numeric', month: 'short' });
+}
+
 function renderSalesTrendChart(period = '7days') {
   const canvas = document.getElementById('chart-sales-trend');
   if (!canvas) return;
@@ -5358,42 +5415,38 @@ function renderSalesTrendChart(period = '7days') {
 
   const subtitleEl = document.getElementById('sales-trend-subtitle');
 
-  if (period === 'today') {
-    if (subtitleEl) subtitleEl.textContent = 'Performa penjualan minuman & makanan sepanjang hari ini';
+  const fillHourlyForIso = (targetIso) => {
     const hours = [8, 10, 12, 14, 16, 18, 20, 22];
     labels = hours.map(h => `${String(h).padStart(2, '0')}:00`);
     kafeData = new Array(hours.length).fill(0);
     cuciData = new Array(hours.length).fill(0);
 
-    const todayStart = new Date(now.getFullYear(), now.getMonth(), now.getDate()).getTime();
-    const todayEnd = todayStart + 86400000;
-
     history.forEach(trx => {
+      if (getTrxIsoDate(trx) !== targetIso) return;
       const d = getTrxDateObj(trx);
-      const t = d.getTime();
-      if (t >= todayStart && t < todayEnd) {
-        const h = d.getHours();
-        let closestIdx = 0;
-        let minDiff = 999;
-        hours.forEach((targetH, idx) => {
-          const diff = Math.abs(h - targetH);
-          if (diff < minDiff) {
-            minDiff = diff;
-            closestIdx = idx;
-          }
-        });
-        if (trx.items && trx.items.length > 0) {
-          trx.items.forEach(it => {
-            const cat = (it.category || '').toUpperCase();
-            if (cat === 'MAKANAN' || cat === 'SNACK' || cat === 'CUCI' || cat === 'FOOD') {
-              cuciData[closestIdx] += (it.price * it.qty);
-            } else {
-              kafeData[closestIdx] += (it.price * it.qty);
-            }
-          });
+      const h = d.getHours();
+      let closestIdx = 0;
+      let minDiff = 999;
+      hours.forEach((targetH, idx) => {
+        const diff = Math.abs(h - targetH);
+        if (diff < minDiff) {
+          minDiff = diff;
+          closestIdx = idx;
         }
-      }
+      });
+      accumulateTrxToSeries(trx, kafeData, cuciData, closestIdx);
     });
+  };
+
+  if (period === 'today') {
+    const todayIso = getLocalIsoDate(now);
+    const activeIso = (dashFilterDate && dashFilterDate !== 'ALL') ? dashFilterDate : todayIso;
+    if (subtitleEl) {
+      subtitleEl.textContent = activeIso === todayIso
+        ? 'Performa penjualan minuman & makanan sepanjang hari ini'
+        : `Performa per jam pada ${formatDashHeaderDate(activeIso)}`;
+    }
+    fillHourlyForIso(activeIso);
   } else if (period === 'month') {
     if (subtitleEl) subtitleEl.textContent = 'Perbandingan penjualan 4 minggu bulan ini';
     labels = ['Minggu 1', 'Minggu 2', 'Minggu 3', 'Minggu 4'];
@@ -5406,49 +5459,78 @@ function renderSalesTrendChart(period = '7days') {
       const d = getTrxDateObj(trx);
       if (d.getMonth() === currentMonth && d.getFullYear() === currentYear) {
         const weekIdx = Math.min(3, Math.floor((d.getDate() - 1) / 7));
-        if (trx.items && trx.items.length > 0) {
-          trx.items.forEach(it => {
-            const cat = (it.category || '').toUpperCase();
-            if (cat === 'MAKANAN' || cat === 'SNACK' || cat === 'CUCI' || cat === 'FOOD') {
-              cuciData[weekIdx] += (it.price * it.qty);
-            } else {
-              kafeData[weekIdx] += (it.price * it.qty);
-            }
-          });
-        }
+        accumulateTrxToSeries(trx, kafeData, cuciData, weekIdx);
       }
     });
+  } else if (period === 'custom') {
+    let startIso = customTrendStart || getOffsetIsoDate(-6);
+    let endIso = customTrendEnd || getLocalIsoDate(now);
+    if (startIso > endIso) {
+      [startIso, endIso] = [endIso, startIso];
+      customTrendStart = startIso;
+      customTrendEnd = endIso;
+    }
+
+    if (startIso === endIso) {
+      if (subtitleEl) subtitleEl.textContent = `Performa per jam pada ${formatDashHeaderDate(startIso)}`;
+      fillHourlyForIso(startIso);
+    } else {
+      const [sy, sm, sd] = startIso.split('-').map(Number);
+      const [ey, em, ed] = endIso.split('-').map(Number);
+      const startDate = new Date(sy, sm - 1, sd);
+      const endDate = new Date(ey, em - 1, ed);
+      const totalDays = Math.min(60, Math.max(1, Math.round((endDate - startDate) / 86400000) + 1));
+
+      if (subtitleEl) {
+        subtitleEl.textContent = `Tren omzet minuman & makanan (${formatShortDateId(startIso)} – ${formatShortDateId(endIso)})`;
+      }
+
+      const dayBuckets = [];
+      const bucketIdxMap = {};
+      for (let i = 0; i < totalDays; i++) {
+        const d = new Date(startDate);
+        d.setDate(startDate.getDate() + i);
+        const ymd = getLocalIsoDate(d);
+        bucketIdxMap[ymd] = i;
+        dayBuckets.push({ label: formatShortDateId(ymd), ymd, kafe: 0, cuci: 0 });
+      }
+
+      labels = dayBuckets.map(b => b.label);
+      kafeData = new Array(dayBuckets.length).fill(0);
+      cuciData = new Array(dayBuckets.length).fill(0);
+
+      history.forEach(trx => {
+        const ymd = getTrxIsoDate(trx) || getLocalIsoDate(getTrxDateObj(trx));
+        const idx = bucketIdxMap[ymd];
+        if (idx !== undefined) {
+          accumulateTrxToSeries(trx, kafeData, cuciData, idx);
+        }
+      });
+    }
   } else {
     // 7 Hari (Default)
     if (subtitleEl) subtitleEl.textContent = 'Tren omzet minuman & makanan dalam 7 hari terakhir';
     const dayBuckets = [];
+    const bucketIdxMap = {};
     for (let i = 6; i >= 0; i--) {
       const d = new Date(now);
       d.setDate(now.getDate() - i);
-      const dayStr = d.toLocaleDateString('id-ID', { day: 'numeric', month: 'short' });
-      const ymd = `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`;
-      dayBuckets.push({ label: dayStr, ymd, dateObj: d, kafe: 0, cuci: 0 });
+      const ymd = getLocalIsoDate(d);
+      bucketIdxMap[ymd] = dayBuckets.length;
+      dayBuckets.push({ label: formatShortDateId(ymd), ymd });
     }
 
+    labels = dayBuckets.map(b => b.label);
+    kafeData = new Array(dayBuckets.length).fill(0);
+    cuciData = new Array(dayBuckets.length).fill(0);
+
     history.forEach(trx => {
-      const d = getTrxDateObj(trx);
-      const ymd = `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`;
-      const bucket = dayBuckets.find(b => b.ymd === ymd);
-      if (bucket && trx.items && trx.items.length > 0) {
-        trx.items.forEach(it => {
-          const cat = (it.category || '').toUpperCase();
-          if (cat === 'MAKANAN' || cat === 'SNACK' || cat === 'CUCI' || cat === 'FOOD') {
-            bucket.cuci += (it.price * it.qty);
-          } else {
-            bucket.kafe += (it.price * it.qty);
-          }
-        });
+      const ymd = getTrxIsoDate(trx) || getLocalIsoDate(getTrxDateObj(trx));
+      const idx = bucketIdxMap[ymd];
+      if (idx !== undefined) {
+        accumulateTrxToSeries(trx, kafeData, cuciData, idx);
       }
     });
-
-    labels = dayBuckets.map(b => b.label);
-    kafeData = dayBuckets.map(b => b.kafe);
-    cuciData = dayBuckets.map(b => b.cuci);
   }
 
   if (salesTrendChartInstance) {
@@ -5584,19 +5666,69 @@ function renderRevenueDonutChart(totalKafe, totalCuci) {
 }
 
 function updateDashboardStats() {
+  const todayIso = getLocalIsoDate();
+  const isAllDates = dashFilterDate === 'ALL';
+  const activeIso = isAllDates ? 'ALL' : (dashFilterDate || todayIso);
+  const isToday = activeIso === todayIso;
+  const yesterdayIso = getOffsetIsoDate(-1);
+
+  const filteredHistory = isAllDates
+    ? history
+    : history.filter(trx => (getTrxIsoDate(trx) || getLocalIsoDate(getTrxDateObj(trx))) === activeIso);
+
+  const filteredExpenses = isAllDates
+    ? expenses
+    : expenses.filter(e => getExpenseIsoDate(e) === activeIso);
+
+  // Sinkronkan label header, tanggal pill & preset popover
+  const titleEl = document.getElementById('dash-main-title');
+  if (titleEl) {
+    titleEl.textContent = isAllDates
+      ? 'Ringkasan Semua Waktu'
+      : (isToday ? 'Ringkasan Hari Ini' : 'Ringkasan Penjualan');
+  }
+  const dateDisplayEl = document.getElementById('current-date');
+  if (dateDisplayEl) dateDisplayEl.textContent = formatDashHeaderDate(activeIso);
+
+  const heroFooterEl = document.getElementById('dash-hero-footer-text');
+  if (heroFooterEl) {
+    heroFooterEl.textContent = isAllDates
+      ? 'Akumulasi seluruh transaksi'
+      : (isToday ? 'Seluruh transaksi hari ini' : `Transaksi tanggal ${formatShortDateId(activeIso)}`);
+  }
+  const topProdSubEl = document.getElementById('dash-top-products-sub');
+  if (topProdSubEl) {
+    topProdSubEl.textContent = isAllDates
+      ? 'Produk yang paling banyak dibeli (semua waktu)'
+      : (isToday ? 'Produk yang paling banyak dibeli hari ini' : `Produk terlaris tanggal ${formatShortDateId(activeIso)}`);
+  }
+  const recentSubEl = document.getElementById('dash-recent-trx-sub');
+  if (recentSubEl) {
+    recentSubEl.textContent = isAllDates
+      ? 'Daftar transaksi terbaru'
+      : (isToday ? 'Daftar transaksi terbaru hari ini' : `Transaksi pada tanggal ${formatShortDateId(activeIso)}`);
+  }
+
+  document.getElementById('btn-dash-preset-today')?.classList.toggle('active', isToday);
+  document.getElementById('btn-dash-preset-yesterday')?.classList.toggle('active', activeIso === yesterdayIso);
+  document.getElementById('btn-dash-preset-all')?.classList.toggle('active', isAllDates);
+  const dashDateInput = document.getElementById('dash-filter-date-input');
+  if (dashDateInput && document.activeElement !== dashDateInput) {
+    dashDateInput.value = isAllDates ? '' : activeIso;
+  }
+
   let totalKafe = 0;
   let totalCuci = 0;
-  let totalExpense = expenses.reduce((sum, e) => sum + e.amount, 0);
+  let totalExpense = filteredExpenses.reduce((sum, e) => sum + (Number(e.amount) || 0), 0);
   
   const productCountMap = {};
   products.forEach(p => productCountMap[p.name] = { name: p.name, category: p.category || 'KAFE', qty: 0, totalSales: 0 });
   
-  history.forEach(trx => {
+  filteredHistory.forEach(trx => {
     if (trx.items && trx.items.length > 0) {
       trx.items.forEach(item => {
         const itemSales = (item.price * item.qty);
-        const cat = (item.category || '').toUpperCase();
-        if (cat === 'MAKANAN' || cat === 'SNACK' || cat === 'CUCI' || cat === 'FOOD') {
+        if (isFoodCategory(item.category)) {
           totalCuci += itemSales; // Makanan
         } else {
           totalKafe += itemSales; // Minuman
@@ -5631,7 +5763,7 @@ function updateDashboardStats() {
     dashNetEl.style.color = netProfit >= 0 ? 'var(--success)' : 'var(--danger)';
   }
   const dashTrxCountEl = document.getElementById('dash-trx-count');
-  if (dashTrxCountEl) dashTrxCountEl.textContent = `${history.length} Transaksi`;
+  if (dashTrxCountEl) dashTrxCountEl.textContent = `${filteredHistory.length} Transaksi`;
 
   // Hero Card Total Omzet
   const dashLabaEl = document.getElementById('dash-laba');
@@ -5723,7 +5855,7 @@ function updateDashboardStats() {
   const emptyRecentTrx = document.getElementById('empty-recent-trx');
   const tbodyRecentTrx = document.getElementById('dash-recent-trx-body');
 
-  const recents = history.slice(0, 5);
+  const recents = filteredHistory.slice(0, 5);
   if (recents.length === 0) {
     if (tableRecentTrx) tableRecentTrx.style.display = 'none';
     if (emptyRecentTrx) emptyRecentTrx.classList.remove('hidden');
@@ -5770,18 +5902,87 @@ function updateDashboardStats() {
   lucide.createIcons();
 }
 
+function toggleDashboardDatePopover(forceState) {
+  const popover = document.getElementById('dash-date-popover');
+  const btn = document.getElementById('dash-date-picker-btn');
+  if (!popover) return;
+  const isOpen = popover.style.display !== 'none';
+  const next = typeof forceState === 'boolean' ? forceState : !isOpen;
+  popover.style.display = next ? 'flex' : 'none';
+  if (btn) btn.setAttribute('aria-expanded', next ? 'true' : 'false');
+}
+
+window.setDashboardDatePreset = function(preset) {
+  if (preset === 'ALL') {
+    dashFilterDate = 'ALL';
+  } else if (preset === 'YESTERDAY') {
+    dashFilterDate = getOffsetIsoDate(-1);
+  } else {
+    dashFilterDate = getLocalIsoDate();
+  }
+  toggleDashboardDatePopover(false);
+  updateDashboardStats();
+};
+
+function syncCustomTrendPillLabel(active) {
+  const lbl = document.getElementById('trend-custom-label');
+  if (!lbl) return;
+  if (active && customTrendStart && customTrendEnd) {
+    lbl.textContent = customTrendStart === customTrendEnd
+      ? formatShortDateId(customTrendStart)
+      : `${formatShortDateId(customTrendStart)} – ${formatShortDateId(customTrendEnd)}`;
+  } else {
+    lbl.textContent = 'Pilih Tanggal';
+  }
+}
+
 // Event Listeners for Dashboard Controls
 document.querySelectorAll('#trend-period-filters .filter-pill').forEach(btn => {
   btn.addEventListener('click', (e) => {
     document.querySelectorAll('#trend-period-filters .filter-pill').forEach(b => b.classList.remove('active'));
     e.currentTarget.classList.add('active');
     selectedTrendPeriod = e.currentTarget.dataset.period || '7days';
+
+    const rangeBar = document.getElementById('trend-custom-range-bar');
     if (selectedTrendPeriod === 'custom') {
-      showToast('Pilih filter periode: 7 Hari / Hari Ini / Bulan Ini.', 'info');
-      selectedTrendPeriod = '7days';
+      const startInput = document.getElementById('trend-custom-start');
+      const endInput = document.getElementById('trend-custom-end');
+      if (startInput && !startInput.value) startInput.value = customTrendStart;
+      if (endInput && !endInput.value) endInput.value = customTrendEnd;
+      if (rangeBar) rangeBar.style.display = 'flex';
+      syncCustomTrendPillLabel(true);
+    } else {
+      if (rangeBar) rangeBar.style.display = 'none';
+      syncCustomTrendPillLabel(false);
     }
     renderSalesTrendChart(selectedTrendPeriod);
   });
+});
+
+document.getElementById('btn-apply-trend-range')?.addEventListener('click', () => {
+  const startVal = document.getElementById('trend-custom-start')?.value;
+  const endVal = document.getElementById('trend-custom-end')?.value;
+  if (!startVal || !endVal) {
+    return showToast('Pilih tanggal mulai dan tanggal akhir terlebih dahulu.', 'error');
+  }
+  customTrendStart = startVal <= endVal ? startVal : endVal;
+  customTrendEnd = startVal <= endVal ? endVal : startVal;
+  const startEl = document.getElementById('trend-custom-start');
+  const endEl = document.getElementById('trend-custom-end');
+  if (startEl) startEl.value = customTrendStart;
+  if (endEl) endEl.value = customTrendEnd;
+
+  selectedTrendPeriod = 'custom';
+  document.querySelectorAll('#trend-period-filters .filter-pill').forEach(b => {
+    b.classList.toggle('active', b.dataset.period === 'custom');
+  });
+  syncCustomTrendPillLabel(true);
+  renderSalesTrendChart('custom');
+});
+
+document.getElementById('btn-close-trend-range')?.addEventListener('click', () => {
+  const rangeBar = document.getElementById('trend-custom-range-bar');
+  if (rangeBar) rangeBar.style.display = 'none';
 });
 
 const btnSyncDash = document.getElementById('btn-sync-dashboard');
@@ -5827,10 +6028,27 @@ if (btnDashNotif) {
 
 const dashDatePickerBtn = document.getElementById('dash-date-picker-btn');
 if (dashDatePickerBtn) {
-  dashDatePickerBtn.addEventListener('click', () => {
-    showToast(`Tanggal aktif: ${todayStr}`, 'info');
+  dashDatePickerBtn.addEventListener('click', (e) => {
+    e.stopPropagation();
+    toggleDashboardDatePopover();
   });
 }
+
+document.getElementById('dash-filter-date-input')?.addEventListener('change', (e) => {
+  if (e.target.value) {
+    dashFilterDate = e.target.value;
+    toggleDashboardDatePopover(false);
+    updateDashboardStats();
+  }
+});
+
+document.addEventListener('click', (e) => {
+  const wrap = document.querySelector('.dash-date-picker-wrap');
+  const popover = document.getElementById('dash-date-popover');
+  if (popover && popover.style.display !== 'none' && wrap && !wrap.contains(e.target)) {
+    toggleDashboardDatePopover(false);
+  }
+});
 
 // --------------------------------------------------
 // Keyboard Shortcuts & Escape Handler (antislop-human)
@@ -5839,6 +6057,7 @@ window.addEventListener('keydown', (e) => {
   if (e.key === 'Escape') {
     document.querySelectorAll('.modal-overlay.show').forEach(m => m.classList.remove('show'));
     if (drawerMenu) drawerMenu.classList.remove('show');
+    toggleDashboardDatePopover(false);
   }
   if (e.key === '/') {
     const isEditable = e.target && typeof e.target.closest === 'function'
@@ -6045,7 +6264,7 @@ async function generatePdfReport(matchingTrx, service, periodLabel) {
     doc.setFont('helvetica', 'bold');
     doc.setFontSize(16);
     doc.setTextColor(75, 21, 30); // Primary Burgundy #4B151E
-    doc.text('1966 CAFFE', titleLeft, 16);
+    doc.text('1966 COFFEE', titleLeft, 16);
 
     doc.setFontSize(10.5);
     doc.setFont('helvetica', 'bold');
@@ -6259,7 +6478,7 @@ async function generatePdfReport(matchingTrx, service, periodLabel) {
         doc.setFont('helvetica', 'normal');
         doc.setTextColor(120, 110, 110);
         doc.text(
-          'Dokumen Rekapitulasi Penjualan Resmi 1966 Caffe • Sifat: Dokumen Finansial Internal',
+          'Dokumen Rekapitulasi Penjualan Resmi 1966 Coffee • Sifat: Dokumen Finansial Internal',
           marginX,
           pageHeight - 7
         );
@@ -6301,14 +6520,14 @@ async function generatePdfReport(matchingTrx, service, periodLabel) {
     doc.setFont('helvetica', 'bold');
     doc.setTextColor(36, 20, 22);
     doc.text(`( ${printedBy} )`, sigCol1X, finalY + 22);
-    doc.text('( 1966 Caffe Management )', sigCol2X, finalY + 22);
+    doc.text('( 1966 Coffee Management )', sigCol2X, finalY + 22);
 
     // 7. Output Base64 and Save
     const pdfDataUri = doc.output('datauristring');
     const pdfBase64 = pdfDataUri.split(',')[1];
     const safeService = service.toLowerCase();
     const safeDate = now.toISOString().split('T')[0];
-    const fileName = `Rekap_Omset_1966Caffe_${safeService}_${safeDate}.pdf`;
+    const fileName = `Rekap_Omset_1966Coffee_${safeService}_${safeDate}.pdf`;
 
     const result = await saveFileToLocalDevice(fileName, pdfBase64, 'application/pdf', true);
     document.getElementById('modal-export-report').classList.remove('show');
@@ -6395,7 +6614,7 @@ async function generateExcelReport(matchingTrx, service, periodLabel) {
         <x:ExcelWorkbook>
           <x:ExcelWorksheets>
             <x:ExcelWorksheet>
-              <x:Name>Rekap Penjualan 1966 Caffe</x:Name>
+              <x:Name>Rekap Penjualan 1966 Coffee</x:Name>
               <x:WorksheetOptions><x:DisplayGridlines/></x:WorksheetOptions>
             </x:ExcelWorksheet>
           </x:ExcelWorksheets>
@@ -6425,13 +6644,13 @@ async function generateExcelReport(matchingTrx, service, periodLabel) {
     <body>
       <table>
         <tr>
-          <td colspan="10" class="brand-title">1966 CAFFE - SPECIALTY COFFEE & EATERY</td>
+          <td colspan="10" class="brand-title">1966 COFFEE - SPECIALTY COFFEE & EATERY</td>
         </tr>
         <tr>
           <td colspan="10" class="brand-sub">LAPORAN REKAPITULASI PENJUALAN & OMSET</td>
         </tr>
         <tr>
-          <td colspan="10" class="brand-note">Dokumen Ekspor Resmi Sistem Point of Sale (POS) 1966 Caffe • Rekapitulasi Finansial Terpadu</td>
+          <td colspan="10" class="brand-note">Dokumen Ekspor Resmi Sistem Point of Sale (POS) 1966 Coffee • Rekapitulasi Finansial Terpadu</td>
         </tr>
         <tr><td colspan="10" style="height:10px;"></td></tr>
 
@@ -6506,7 +6725,7 @@ async function generateExcelReport(matchingTrx, service, periodLabel) {
         <tr>
           <td colspan="4" class="sig-line">(${printedBy})<br><span style="font-size:9pt; font-weight:normal; color:#786E6E;">Kasir / Pelaksana Operasional</span></td>
           <td colspan="2"></td>
-          <td colspan="4" class="sig-line">( Manager Operasional / Owner )<br><span style="font-size:9pt; font-weight:normal; color:#786E6E;">1966 Caffe Management</span></td>
+          <td colspan="4" class="sig-line">( Manager Operasional / Owner )<br><span style="font-size:9pt; font-weight:normal; color:#786E6E;">1966 Coffee Management</span></td>
         </tr>
       </table>
     </body>
@@ -6515,7 +6734,7 @@ async function generateExcelReport(matchingTrx, service, periodLabel) {
 
   const safeService = service.toLowerCase();
   const safeDate = now.toISOString().split('T')[0];
-  const fileName = `Rekap_Omset_1966Caffe_${safeService}_${safeDate}.xls`;
+  const fileName = `Rekap_Omset_1966Coffee_${safeService}_${safeDate}.xls`;
 
   try {
     showToast('Menyimpan file rekap Excel ke memori lokal...', 'info');
@@ -6712,7 +6931,7 @@ let capturedAttendancePhotoBase64 = null;
 let currentPendingAttendanceAction = null;
 let attClockTimer = null;
 
-// Konfigurasi Shift Kerja 1966 Caffe (Dinamis & Persisten Offline)
+// Konfigurasi Shift Kerja 1966 Coffee (Dinamis & Persisten Offline)
 const DEFAULT_SHIFTS = [
   { id: 'SHIFT_PAGI', name: 'Shift Pagi', startTime: '08:00', endTime: '16:00', graceMinutes: 15 },
   { id: 'SHIFT_SIANG', name: 'Shift Siang', startTime: '14:00', endTime: '22:00', graceMinutes: 15 },
@@ -7519,7 +7738,7 @@ async function exportAttendanceExcel() {
     <x:ExcelWorkbook>
       <x:ExcelWorksheets>
         <x:ExcelWorksheet>
-          <x:Name>Rekap Absensi 1966 Caffe</x:Name>
+          <x:Name>Rekap Absensi 1966 Coffee</x:Name>
           <x:WorksheetOptions>
             <x:DisplayGridlines/>
           </x:WorksheetOptions>
@@ -7551,13 +7770,13 @@ async function exportAttendanceExcel() {
 <body>
   <table>
     <tr>
-      <td colspan="11" class="brand-title">1966 CAFFE - SPECIALTY COFFEE & EATERY</td>
+      <td colspan="11" class="brand-title">1966 COFFEE - SPECIALTY COFFEE & EATERY</td>
     </tr>
     <tr>
       <td colspan="11" class="brand-sub">LAPORAN REKAPITULASI & AUDIT KEHADIRAN KARYAWAN</td>
     </tr>
     <tr>
-      <td colspan="11" class="brand-note">Dokumen Ekspor Resmi Sistem Point of Sale (POS) 1966 Caffe • Sifat Dokumen: Internal & Rahasia</td>
+      <td colspan="11" class="brand-note">Dokumen Ekspor Resmi Sistem Point of Sale (POS) 1966 Coffee • Sifat Dokumen: Internal & Rahasia</td>
     </tr>
     <tr><td colspan="11" style="height:10px;"></td></tr>
 
@@ -7651,14 +7870,14 @@ async function exportAttendanceExcel() {
     <tr>
       <td colspan="4" class="sig-line">(${printedBy})<br><span style="font-size:9pt; font-weight:normal; color:#786E6E;">Kasir / Admin Operasional</span></td>
       <td colspan="3"></td>
-      <td colspan="4" class="sig-line">( Manager Operasional / Owner )<br><span style="font-size:9pt; font-weight:normal; color:#786E6E;">1966 Caffe Management</span></td>
+      <td colspan="4" class="sig-line">( Manager Operasional / Owner )<br><span style="font-size:9pt; font-weight:normal; color:#786E6E;">1966 Coffee Management</span></td>
     </tr>
   </table>
 </body>
 </html>
   `;
 
-  const filename = `Rekap_Absensi_1966Caffe_${new Date().toISOString().split('T')[0]}.xls`;
+  const filename = `Rekap_Absensi_1966Coffee_${new Date().toISOString().split('T')[0]}.xls`;
   await saveFileToLocalDevice(filename, '\ufeff' + html, 'application/vnd.ms-excel');
   showToast('Laporan Excel (.xls) berhasil diekspor dengan format rapi!', 'success');
 }
@@ -7699,7 +7918,7 @@ async function exportAttendancePDF() {
     doc.setFont('helvetica', 'bold');
     doc.setFontSize(16);
     doc.setTextColor(75, 21, 30); // Primary Burgundy #4B151E
-    doc.text('1966 CAFFE', titleLeft, 16);
+    doc.text('1966 COFFEE', titleLeft, 16);
 
     doc.setFontSize(10.5);
     doc.setFont('helvetica', 'bold');
@@ -7900,7 +8119,7 @@ async function exportAttendancePDF() {
         doc.setFont('helvetica', 'normal');
         doc.setTextColor(120, 110, 110);
         doc.text(
-          'Dokumen Rekapitulasi & Audit Kehadiran Resmi 1966 Caffe • Sifat: Dokumen Internal & Rahasia',
+          'Dokumen Rekapitulasi & Audit Kehadiran Resmi 1966 Coffee • Sifat: Dokumen Internal & Rahasia',
           marginX,
           pageHeight - 7
         );
@@ -7942,11 +8161,11 @@ async function exportAttendancePDF() {
     doc.setFont('helvetica', 'bold');
     doc.setTextColor(36, 20, 22);
     doc.text(`( ${printedBy} )`, sigCol1X, finalY + 22);
-    doc.text('( 1966 Caffe Management )', sigCol2X, finalY + 22);
+    doc.text('( 1966 Coffee Management )', sigCol2X, finalY + 22);
 
     const pdfDataUri = doc.output('datauristring');
     const pdfBase64 = pdfDataUri.split(',')[1];
-    const filename = `Laporan_Absensi_1966Caffe_${new Date().toISOString().split('T')[0]}.pdf`;
+    const filename = `Laporan_Absensi_1966Coffee_${new Date().toISOString().split('T')[0]}.pdf`;
     await saveFileToLocalDevice(filename, pdfBase64, 'application/pdf', true);
     showToast('Laporan PDF Kehadiran berhasil dibuat & diunduh!', 'success');
   } catch (err) {
@@ -8123,7 +8342,7 @@ function deleteShift(shiftId) {
 }
 
 function resetDefaultShifts() {
-  if (confirm('Kembalikan konfigurasi shift ke jadwal default 1966 Caffe (Pagi, Siang, General)?')) {
+  if (confirm('Kembalikan konfigurasi shift ke jadwal default 1966 Coffee (Pagi, Siang, General)?')) {
     workShifts = [...DEFAULT_SHIFTS];
     saveWorkShifts();
     renderShiftManagerList();

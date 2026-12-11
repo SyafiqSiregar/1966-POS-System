@@ -368,6 +368,7 @@ body {
   border: 1px solid var(--border-color);
   padding: 8px 14px;
   border-radius: var(--radius-md);
+  font-family: inherit;
   font-size: 13px;
   font-weight: 500;
   color: var(--text-main);
@@ -375,10 +376,98 @@ body {
   cursor: pointer;
   min-height: 44px;
   box-sizing: border-box;
+  touch-action: manipulation;
   transition: border-color 0.15s ease, box-shadow 0.15s ease;
 }
 
 .date-dropdown-pill:hover {
+  border-color: var(--primary);
+}
+
+.dash-date-picker-wrap {
+  position: relative;
+  display: inline-flex;
+}
+
+.dash-date-popover {
+  position: absolute;
+  top: calc(100% + 8px);
+  right: 0;
+  z-index: 60;
+  width: 300px;
+  max-width: calc(100vw - 32px);
+  background: var(--surface);
+  border: 1px solid var(--border-color);
+  border-radius: var(--radius-md);
+  box-shadow: var(--shadow-lg);
+  padding: 12px;
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+}
+
+.dash-popover-quick-row {
+  display: grid;
+  grid-template-columns: repeat(3, 1fr);
+  gap: 6px;
+}
+
+.dash-pop-chip {
+  min-height: 44px;
+  padding: 6px 8px;
+  border-radius: var(--radius-sm);
+  border: 1px solid var(--border-color);
+  background: var(--bg-color);
+  color: var(--text-secondary);
+  font-family: inherit;
+  font-size: 12px;
+  font-weight: 700;
+  cursor: pointer;
+  touch-action: manipulation;
+  transition: all 0.14s ease;
+}
+
+.dash-pop-chip:hover {
+  border-color: var(--primary-border);
+  background: var(--primary-light);
+  color: var(--primary);
+}
+
+.dash-pop-chip.active {
+  background: var(--primary);
+  border-color: var(--primary);
+  color: #FFFFFF;
+}
+
+.dash-popover-field {
+  display: flex;
+  flex-direction: column;
+  gap: 5px;
+  padding-top: 8px;
+  border-top: 1px dashed var(--border-color);
+}
+
+.dash-popover-field label {
+  font-size: 12px;
+  font-weight: 700;
+  color: var(--text-secondary);
+}
+
+.dash-date-native-input {
+  width: 100%;
+  min-height: 44px;
+  padding: 8px 10px;
+  border-radius: var(--radius-sm);
+  border: 1.5px solid var(--border-color);
+  background: #FFFFFF;
+  color: var(--text-main);
+  font-family: inherit;
+  font-size: 13px;
+  font-weight: 600;
+}
+
+.dash-date-native-input:focus {
+  outline: none;
   border-color: var(--primary);
 }
 
@@ -630,6 +719,8 @@ body {
   display: flex;
   justify-content: space-between;
   align-items: flex-start;
+  gap: 10px;
+  flex-wrap: wrap;
   margin-bottom: 14px;
   min-width: 0;
 }
@@ -673,11 +764,12 @@ body {
 .filter-pill {
   border: none;
   background: transparent;
+  font-family: inherit;
   font-size: 12px;
-  font-weight: 500;
+  font-weight: 600;
   color: var(--text-secondary);
-  padding: 7px 12px;
-  min-height: 38px;
+  padding: 6px 10px;
+  min-height: 44px;
   border-radius: 6px;
   cursor: pointer;
   transition: all 0.15s ease;
@@ -686,6 +778,7 @@ body {
   gap: 4px;
   white-space: nowrap;
   flex-shrink: 0;
+  touch-action: manipulation;
 }
 
 .filter-pill.active {
@@ -704,6 +797,87 @@ body {
 .filter-pill.pill-calendar svg {
   width: 13px;
   height: 13px;
+}
+
+.dash-custom-range-bar {
+  display: flex;
+  justify-content: space-between;
+  align-items: flex-end;
+  gap: 10px;
+  flex-wrap: wrap;
+  padding: 10px 12px;
+  margin-bottom: 10px;
+  border-radius: var(--radius-sm);
+  background: var(--bg-color);
+  border: 1px solid var(--border-color);
+}
+
+.dash-range-inputs {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  flex-wrap: wrap;
+  flex: 1;
+}
+
+.dash-range-field {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  min-width: 140px;
+  flex: 1;
+}
+
+.dash-range-field span {
+  font-size: 11.5px;
+  font-weight: 700;
+  color: var(--text-secondary);
+}
+
+.dash-range-field input[type="date"] {
+  min-height: 44px;
+  padding: 6px 10px;
+  border-radius: var(--radius-xs);
+  border: 1.5px solid var(--border-color);
+  background: #FFFFFF;
+  color: var(--text-main);
+  font-family: inherit;
+  font-size: 13px;
+  font-weight: 600;
+}
+
+.dash-range-actions {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+}
+
+.dash-range-apply-btn,
+.dash-range-close-btn {
+  min-height: 44px;
+  padding: 0 14px;
+  border-radius: var(--radius-xs);
+  font-family: inherit;
+  font-size: 12.5px;
+  font-weight: 700;
+  cursor: pointer;
+  touch-action: manipulation;
+}
+
+.dash-range-apply-btn {
+  background: var(--primary);
+  color: #FFFFFF;
+  border: none;
+}
+
+.dash-range-apply-btn:hover {
+  background: var(--primary-hover);
+}
+
+.dash-range-close-btn {
+  background: #FFFFFF;
+  color: var(--text-secondary);
+  border: 1px solid var(--border-color);
 }
 
 .chart-legend-row {

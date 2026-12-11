@@ -3,7 +3,7 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
-  <title>1966 Caffe POS</title>
+  <title>1966 Coffee POS</title>
   <link rel="icon" type="image/png" href="./1966-logo-badge.png" />
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
@@ -16,8 +16,8 @@
   <div id="login-screen" class="login-wrapper">
     <div class="login-card">
       <div class="login-header" style="text-align:center;">
-        <img src="./1966-logo-badge.png" alt="1966 Caffe" class="login-logo">
-        <h2 style="font-size:22px; font-weight:800; color:var(--primary); letter-spacing:0.8px; margin-bottom:4px;">1966 CAFFE</h2>
+        <img src="./1966-logo-badge.png" alt="1966 Coffee" class="login-logo">
+        <h2 style="font-size:22px; font-weight:800; color:var(--primary); letter-spacing:0.8px; margin-bottom:4px;">1966 COFFEE</h2>
       </div>
       <p class="page-subtitle" style="text-align:center; margin-bottom: 20px;">POS Kasir & Manajemen Toko</p>
       
@@ -37,7 +37,7 @@
         Akses cepat: <strong>admin</strong> / <strong>admin</strong> atau <strong>kasir</strong> / <strong>kasir</strong>
       </div>
       <div class="login-watermark" style="font-size:11px; color:var(--text-muted); opacity:0.75; margin-top:14px; text-align:center; letter-spacing:0.5px; font-weight:500;">
-        1966 Caffe POS • System v2.0
+        1966 Coffee POS • System v2.0
       </div>
     </div>
   </div>
@@ -46,8 +46,8 @@
     <!-- MOBILE / TABLET PORTRAIT TOP NAVBAR -->
     <header class="mobile-top-navbar">
       <div class="brand-wrapper" style="display:flex; align-items:center; gap:10px;">
-        <img src="./1966-logo-badge.png" alt="1966 Caffe" class="navbar-logo">
-        <div style="font-weight:800; font-size:16px; letter-spacing:0.6px; color:var(--primary);">1966 CAFFE</div>
+        <img src="./1966-logo-badge.png" alt="1966 Coffee" class="navbar-logo">
+        <div style="font-weight:800; font-size:16px; letter-spacing:0.6px; color:var(--primary);">1966 COFFEE</div>
       </div>
       <button class="btn-burger" id="btn-menu-toggle"><i data-lucide="menu"></i></button>
     </header>
@@ -58,9 +58,9 @@
         <!-- Desktop Header -->
         <div class="sidebar-header desktop-only">
           <div class="brand-wrapper" style="display:flex; align-items:center; gap:10px;">
-            <img src="./1966-logo-badge.png" alt="1966 Caffe" class="sidebar-logo">
+            <img src="./1966-logo-badge.png" alt="1966 Coffee" class="sidebar-logo">
             <div class="brand-text" style="display:flex; flex-direction:column;">
-              <span style="font-weight:800; font-size:15px; letter-spacing:0.8px; color:var(--text-on-sidebar); line-height:1.2;">1966 CAFFE</span>
+              <span style="font-weight:800; font-size:15px; letter-spacing:0.8px; color:var(--text-on-sidebar); line-height:1.2;">1966 COFFEE</span>
               <span style="font-size:10px; color:var(--text-on-sidebar-muted); font-weight:500;">Specialty Coffee</span>
             </div>
           </div>
@@ -70,9 +70,9 @@
         <!-- Mobile Drawer Header -->
         <div class="drawer-header mobile-only">
           <div class="brand-wrapper" style="display:flex; align-items:center; gap:10px;">
-            <img src="./1966-logo-badge.png" alt="1966 Caffe" class="sidebar-logo">
+            <img src="./1966-logo-badge.png" alt="1966 Coffee" class="sidebar-logo">
             <div class="brand-text" style="display:flex; flex-direction:column;">
-              <span style="font-weight:800; font-size:15px; letter-spacing:0.8px; color:var(--text-on-sidebar); line-height:1.2;">1966 CAFFE</span>
+              <span style="font-weight:800; font-size:15px; letter-spacing:0.8px; color:var(--text-on-sidebar); line-height:1.2;">1966 COFFEE</span>
               <span style="font-size:10px; color:var(--text-on-sidebar-muted); font-weight:500;">Specialty Coffee</span>
             </div>
           </div>
@@ -139,14 +139,27 @@
       <section id="dashboard" class="page-view active">
         <header class="dash-main-header">
           <div class="dash-header-left">
-            <h2 class="page-title">Ringkasan Hari Ini</h2>
-            <p class="page-subtitle">Performa penjualan 1966 Caffe</p>
+            <h2 class="page-title" id="dash-main-title">Ringkasan Hari Ini</h2>
+            <p class="page-subtitle" id="dash-main-subtitle">Performa penjualan 1966 Coffee</p>
           </div>
           <div class="dash-header-right">
-            <div class="date-dropdown-pill" id="dash-date-picker-btn">
-              <i data-lucide="calendar"></i>
-              <span id="current-date">Senin, 12 Oktober 2026</span>
-              <i data-lucide="chevron-down" style="width:14px; height:14px; opacity:0.7;"></i>
+            <div class="dash-date-picker-wrap">
+              <button type="button" class="date-dropdown-pill" id="dash-date-picker-btn" aria-expanded="false" aria-haspopup="true">
+                <i data-lucide="calendar"></i>
+                <span id="current-date">Senin, 12 Oktober 2026</span>
+                <i data-lucide="chevron-down" style="width:14px; height:14px; opacity:0.7;"></i>
+              </button>
+              <div class="dash-date-popover" id="dash-date-popover" style="display:none;" role="dialog" aria-label="Filter Tanggal Ringkasan">
+                <div class="dash-popover-quick-row">
+                  <button type="button" class="dash-pop-chip active" id="btn-dash-preset-today" onclick="setDashboardDatePreset('TODAY')">Hari Ini</button>
+                  <button type="button" class="dash-pop-chip" id="btn-dash-preset-yesterday" onclick="setDashboardDatePreset('YESTERDAY')">Kemarin</button>
+                  <button type="button" class="dash-pop-chip" id="btn-dash-preset-all" onclick="setDashboardDatePreset('ALL')">Semua Waktu</button>
+                </div>
+                <div class="dash-popover-field">
+                  <label for="dash-filter-date-input">Atau Pilih Tanggal Spesifik:</label>
+                  <input type="date" id="dash-filter-date-input" class="dash-date-native-input" aria-label="Pilih Tanggal Ringkasan Dashboard">
+                </div>
+              </div>
             </div>
             <button class="dash-header-icon-btn" id="btn-notifications" title="Notifikasi">
               <i data-lucide="bell"></i>
@@ -182,7 +195,7 @@
               <div class="kpi-val hero-val" id="dash-laba">Rp 0</div>
             </div>
             <div class="kpi-card-footer hero-footer">
-              <span>Seluruh transaksi hari ini</span>
+              <span id="dash-hero-footer-text">Seluruh transaksi hari ini</span>
             </div>
           </div>
 
@@ -252,8 +265,25 @@
                   <button class="filter-pill" data-period="today">Hari Ini</button>
                   <button class="filter-pill active" data-period="7days">7 Hari</button>
                   <button class="filter-pill" data-period="month">Bulan Ini</button>
-                  <button class="filter-pill pill-calendar" data-period="custom"><i data-lucide="calendar"></i> Pilih Tanggal</button>
+                  <button class="filter-pill pill-calendar" id="btn-trend-custom" data-period="custom"><i data-lucide="calendar"></i> <span id="trend-custom-label">Pilih Tanggal</span></button>
                 </div>
+              </div>
+            </div>
+
+            <div class="dash-custom-range-bar" id="trend-custom-range-bar" style="display:none;">
+              <div class="dash-range-inputs">
+                <label class="dash-range-field">
+                  <span>Dari</span>
+                  <input type="date" id="trend-custom-start" aria-label="Tanggal Mulai Grafik">
+                </label>
+                <label class="dash-range-field">
+                  <span>Sampai</span>
+                  <input type="date" id="trend-custom-end" aria-label="Tanggal Akhir Grafik">
+                </label>
+              </div>
+              <div class="dash-range-actions">
+                <button type="button" class="dash-range-apply-btn" id="btn-apply-trend-range">Terapkan</button>
+                <button type="button" class="dash-range-close-btn" id="btn-close-trend-range" aria-label="Tutup pemilih tanggal">Tutup</button>
               </div>
             </div>
 
@@ -322,7 +352,7 @@
                 </div>
                 <div>
                   <h3 class="dash-card-title">Produk Terlaris</h3>
-                  <p class="dash-card-subtitle">Produk yang paling banyak dibeli hari ini</p>
+                  <p class="dash-card-subtitle" id="dash-top-products-sub">Produk yang paling banyak dibeli hari ini</p>
                 </div>
               </div>
               <button class="dash-link-action admin-only" id="btn-see-all-products" data-target="reports">
@@ -365,7 +395,7 @@
                 </div>
                 <div>
                   <h3 class="dash-card-title">Transaksi Terkini</h3>
-                  <p class="dash-card-subtitle">Daftar transaksi terbaru hari ini</p>
+                  <p class="dash-card-subtitle" id="dash-recent-trx-sub">Daftar transaksi terbaru hari ini</p>
                 </div>
               </div>
               <button class="dash-link-action" id="btn-see-all-trx" data-target="history">
@@ -403,13 +433,13 @@
 
         <!-- Dashboard Footer -->
         <footer class="dash-footer-bar">
-          <div class="footer-left">1966 Caffe • POS Dashboard</div>
+          <div class="footer-left">1966 Coffee • POS Dashboard</div>
           <div class="footer-right">
             <span>Terakhir diperbarui: <span id="dash-last-updated">12 Okt 2026, 10:24</span></span>
             <button class="footer-sync-btn" id="btn-sync-dashboard" title="Segarkan Data Dashboard">
               <i data-lucide="refresh-cw"></i>
             </button>
-            <span class="footer-brand">1966 Caffe</span>
+            <span class="footer-brand">1966 Coffee</span>
           </div>
         </footer>
       </section>
@@ -614,7 +644,7 @@
                     <span id="cashbook-shift-label">Shift 1 Terbuka</span>
                   </div>
                 </div>
-                <span class="cb-top-branch" id="cb-top-branch">1966 Caffe • Cabang Utama</span>
+                <span class="cb-top-branch" id="cb-top-branch">1966 Coffee • Cabang Utama</span>
               </div>
             </div>
 
@@ -1334,7 +1364,7 @@
         <header class="page-header">
           <div>
             <h2 class="page-title">Manajemen Anggota & Kasir</h2>
-            <p class="page-subtitle">Kelola akun operator kasir dan administrator 1966 Caffe</p>
+            <p class="page-subtitle">Kelola akun operator kasir dan administrator 1966 Coffee</p>
           </div>
           <button class="btn-primary-sm" onclick="openAddUserModal()">
             <i data-lucide="user-plus"></i> Tambah Anggota
@@ -1699,8 +1729,8 @@
     <div class="modal-card" style="max-width: 380px;">
       <div id="receipt-printable-area" class="receipt-paper">
         <div class="receipt-header">
-          <img src="./1966-logo-black.png" alt="1966 Caffe" class="receipt-logo" style="max-height:55px; max-width:120px; object-fit:contain; margin:0 auto 6px auto; display:block;">
-          <h4 style="font-size:16px; font-weight:800; margin:2px 0; letter-spacing:0.5px;">1966 CAFFE</h4>
+          <img src="./1966-logo-black.png" alt="1966 Coffee" class="receipt-logo" style="max-height:55px; max-width:120px; object-fit:contain; margin:0 auto 6px auto; display:block;">
+          <h4 style="font-size:16px; font-weight:800; margin:2px 0; letter-spacing:0.5px;">1966 COFFEE</h4>
           <div style="font-size:11px; color:#555;">Coffee & Eatery</div>
           <div id="receipt-date-time">01/10/2026 14:00</div>
           <div id="receipt-id">No: TRX-1001</div>
@@ -1738,7 +1768,7 @@
         </table>
         <div class="receipt-footer" style="text-align: center; border-top: 1px dashed #444444; margin-top: 8px; padding-top: 8px;">
           <div style="text-align: center; font-weight:600;">Terima kasih atas kunjungan Anda</div>
-          <div style="text-align: center; font-size:11px; color:#666;">1966 Caffe • Have a Great Day!</div>
+          <div style="text-align: center; font-size:11px; color:#666;">1966 Coffee • Have a Great Day!</div>
         </div>
       </div>
 
@@ -2052,7 +2082,7 @@
       <div class="cb-draft-head">
         <div>
           <h3 id="cb-draft-title">Lembar Audit &amp; Rekap Kas Laci Harian</h3>
-          <p>1966 Caffe • Specialty Coffee &amp; Eatery</p>
+          <p>1966 Coffee • Specialty Coffee &amp; Eatery</p>
         </div>
         <button type="button" class="btn-clear" aria-label="Tutup" onclick="document.getElementById('modal-cashbook-draft').classList.remove('show')">
           <i data-lucide="x" style="width:18px;height:18px;"></i>

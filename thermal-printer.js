@@ -1,5 +1,5 @@
 // =======================================================
-// 1966 Caffe - Offline Bluetooth ESC/POS Thermal Printer Driver
+// 1966 Coffee - Offline Bluetooth ESC/POS Thermal Printer Driver
 // Supports: Direct Web Bluetooth, Android POS Intent (RawBT), & System Print
 // =======================================================
 
@@ -52,7 +52,7 @@ export function generateEscPosBytes(trx, paperWidth = 32) {
   esc += CMD.INIT;
   esc += CMD.ALIGN_CENTER;
   esc += CMD.BOLD_ON + CMD.DOUBLE_ON;
-  esc += '1966 CAFFE\n';
+  esc += '1966 COFFEE\n';
   esc += CMD.DOUBLE_OFF + CMD.BOLD_OFF;
   esc += 'Coffee & Eatery\n';
   esc += formatDivider('=', paperWidth);
@@ -137,7 +137,7 @@ export function generateEscPosBytes(trx, paperWidth = 32) {
 
     esc += CMD.ALIGN_CENTER;
     esc += formatDivider('=', paperWidth);
-    esc += 'Rekap Buku Kas Laci 1966 Caffe\n\n';
+    esc += 'Rekap Buku Kas Laci 1966 Coffee\n\n';
     esc += CMD.FEED_3;
     esc += CMD.CUT;
   } else {
@@ -183,7 +183,7 @@ export function generateEscPosBytes(trx, paperWidth = 32) {
     esc += CMD.ALIGN_CENTER;
     esc += formatDivider('=', paperWidth);
     esc += 'Terima Kasih Atas Kunjungan Anda\n';
-    esc += '1966 Caffe • Have a Great Day!\n\n';
+    esc += '1966 Coffee • Have a Great Day!\n\n';
     esc += CMD.FEED_3;
     esc += CMD.CUT;
   }
